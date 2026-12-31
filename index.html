@@ -66,16 +66,17 @@ html,body{height:100%;background:#07090d;color:#fff;overflow:hidden;font-family:
 #al .cv{position:relative;flex:none;width:72vh;height:72vh}#al .cv img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;border-radius:1vh;box-shadow:0 2vh 7vh rgba(0,0,0,.65);background:#2a1d12}
 #al .vy{position:absolute;left:32%;top:3%;width:94%;height:94%;border-radius:50%;background:radial-gradient(circle,#0b0b0b 0 3%,#ffb02e 3.5% 17%,#0b0b0b 17.5% 19%,#1c1c1c 19.5% 30%,#0d0d0d 30.5% 41%,#1d1d1d 41.5% 52%,#0d0d0d 52.5% 60%,#1a1a1a 60.5% 69%,#050505 69.5%);box-shadow:0 1vh 4vh rgba(0,0,0,.6)}
 #al .tx{position:relative;min-width:0;flex:1;margin-left:9vh}#al .lb{font-size:4vh;font-weight:700;letter-spacing:.7vw;color:#ffb02e}#al h1{line-height:1.1;margin:2.4vh 0 2.6vh;overflow-wrap:break-word}#al .by{font-size:5.6vh;line-height:1.2;color:#f0e2c8}
+#su{display:none;position:fixed;left:0;top:0;right:0;bottom:0;overflow:auto;background:#120c07;z-index:9;cursor:auto;padding:28px;font:18px/1.45 Arial,sans-serif;color:#f0e2c8}#su>div{max-width:760px;margin:0 auto}#su h1{color:#ffb02e;font-size:30px;margin-bottom:12px}#su p{margin:12px 0}#su textarea,#su input{width:100%;font:15px monospace;padding:10px;border:2px solid #6b4a24;border-radius:8px;background:#fff8e8;color:#222}#su button{font:700 18px Arial;padding:12px 20px;border:0;border-radius:8px;background:#ffb02e;color:#241a10;margin:10px 0;cursor:pointer}#su .ok{color:#7fe08a;font-weight:700}#su .no{color:#ff8f7a;font-weight:700}#su b{color:#ffd98a}
 </style></head><body>
 <div id="top"><span id="title"></span><span id="count"></span><span id="clock"></span></div>
 <div id="stage"></div>
 <div id="foot"><span id="page"></span><span id="upd"></span></div>
 <div id="beat"></div>
-<div id="np"></div><div id="al"></div>
+<div id="su"></div><div id="np"></div><div id="al"></div>
 <iframe id="hold" style="display:none"></iframe>
 <script>
 /* ====== CHANGE THESE IF YOU WANT ====== */
-var VERSION = "17";
+var VERSION = "18";
 var CONFIG = {
   name: "RYAN'S ARCADE",
   favorites: ["NFL:KC", "CFB:NEB", "CBB:NEB", "WBB:NEB", "WVB:NEB"],  // these get the full-screen board
@@ -336,21 +337,42 @@ function step(){slides=build();if(!slides.length){pos=-1;draw();return 5}
 /* Now playing: add &music=NAME to the address, where NAME is a ListenBrainz user name. */
 var song=null,musicBusy=false,LB="https://api.listenbrainz.org/1/user/"+encodeURIComponent(q.music||"")+"/";
 function jget(u,ms){var x=new AbortController(),t=setTimeout(function(){x.abort()},ms||4000);return fetch(u,{signal:x.signal,cache:"no-store"}).then(function(r){clearTimeout(t);if(!r.ok)throw 0;return r.json()})}
+/* Straight from Spotify. The keys ride in the part of the address after #, which browsers never send to the web site. */
+var KEYS=null,AC="scoreboardSpotify";
+function unpack(h){try{var a=JSON.parse(atob(h.replace(/-/g,"+").replace(/_/g,"/")));return a.length==3&&a[0]&&a[1]&&a[2]?a:null}catch(e){return null}}
+function pack(a){return btoa(JSON.stringify(a)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+(function(){var m=/[#&]sp=([\w-]+)/.exec(location.hash);if(m)KEYS=unpack(m[1])})();
+function sget(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+function sset(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function token(K,fresh){var c=sget(AC);if(!fresh&&c&&c.f==K[2].slice(-8)&&c.x>Date.now()+6e4)return Promise.resolve(c.a);
+ function ask(rt){return fetch("https://accounts.spotify.com/api/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded","Authorization":"Basic "+btoa(K[0]+":"+K[1])},body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(rt)}).then(function(r){return r.json().then(function(j){if(!j.access_token)throw new Error(j.error_description||j.error||"Spotify said no");return j})})}
+ var again=c&&c.f==K[2].slice(-8)&&c.r;
+ return(again?ask(again).catch(function(){return ask(K[2])}):ask(K[2])).then(function(j){if(!K.test)sset(AC,{f:K[2].slice(-8),a:j.access_token,x:Date.now()+(j.expires_in||3600)*1000,r:j.refresh_token||again||""});return j.access_token})}
+function spotify(K,second){return token(K,second).then(function(t){return fetch("https://api.spotify.com/v1/me/player/currently-playing?additional_types=track,episode",{headers:{Authorization:"Bearer "+t},cache:"no-store"})}).then(function(r){if(r.status==401&&!second)return spotify(K,true);if(r.status==204)return null;if(!r.ok)throw new Error("Spotify error "+r.status);return r.json().then(function(j){var i=j&&j.item;if(!i||!j.is_playing)return null;
+ var im=(i.album||{}).images||i.images||[];return{t:i.name,a:i.artists?i.artists.map(function(x){return x.name}).join(", "):(i.show||{}).name||"",id:i.id,now:true,at:Math.round(Date.now()/1000),u:(im[0]||{}).url||"",us:(im[1]||im[0]||{}).url||""}})})}
+function spotifySong(){return spotify(KEYS).then(function(g){if(g)return g;var s=(sget("scoreboardSong")||{}).g;if(s&&Date.now()/1000-s.at<900){s.now=false;return s}return null})}
+function setup(){var d=$("su");d.style.display="block";d.innerHTML='<div><h1>Spotify setup</h1><p>Open your ticker\'s <b>settings.toml</b> and copy the three lines that start with <b>SPOTIFY_CLIENT_ID</b>, <b>SPOTIFY_CLIENT_SECRET</b> and <b>SPOTIFY_REFRESH_TOKEN</b>. Paste them here:</p><textarea id="st" rows="5" spellcheck="false" autocomplete="off"></textarea><button id="sg">Test it and make my links</button><div id="so"></div><p>These stay in your browser. The only place they are sent is Spotify.</p></div>';
+ $("sg").onclick=function(){var v=$("st").value,o=$("so");function f(n){var m=new RegExp("SPOTIFY_"+n+"\\s*=\\s*[\"\u201c\u201d']?([^\"\u201c\u201d'\\s#]+)","i").exec(v);return m?m[1]:""}
+  var K=[f("CLIENT_ID"),f("CLIENT_SECRET"),f("REFRESH_TOKEN")],miss=["SPOTIFY_CLIENT_ID","SPOTIFY_CLIENT_SECRET","SPOTIFY_REFRESH_TOKEN"].filter(function(n,i){return!K[i]});
+  if(miss.length){o.innerHTML='<p class="no">Missing: '+miss.join(", ")+"</p>";return}K.test=true;o.innerHTML="<p>Checking with Spotify...</p>";
+  spotify(K).then(function(g){var b="https://rbanzhaf94.github.io/Scoreboard/?v="+VERSION+"&still&",h="#sp="+pack(K.slice(0,3));function box(t,u){return"<p><b>"+t+'</b></p><input readonly value="'+esc(u)+'"><button data-u="'+esc(u)+'">Copy</button>'}
+   o.innerHTML='<p class="ok">It works! '+(g?"Playing now: "+esc(g.t)+" by "+esc(g.a):"Nothing is playing right now.")+"</p>"+box("1. Music Strip",b+"strip"+h)+box("2. Now Playing Album",b+"album"+h)+"<p>Keep these two links private. Your Spotify keys are inside them.</p>";
+   [].forEach.call(o.querySelectorAll("button"),function(x){x.onclick=function(){var i=x.previousSibling;i.select();function done(){x.textContent="Copied"}if(navigator.clipboard)navigator.clipboard.writeText(x.getAttribute("data-u")).then(done,function(){document.execCommand("copy");done()});else{document.execCommand("copy");done()}}})}).catch(function(e){o.innerHTML='<p class="no">Spotify said: '+esc(e.message||e)+"</p>"})}}
 function songOf(l,now){if(!l)return null;var m=l.track_metadata||{},a=m.additional_info||{},id=(/track\/([A-Za-z0-9]+)/.exec(a.spotify_id||a.origin_url||"")||[])[1]||"";return m.track_name?{t:m.track_name,a:m.artist_name||"",id:id,now:now,at:l.listened_at||0}:null}
 function artOf(g){var k=(g.id||g.a+"|"+g.t),c={};try{c=JSON.parse(localStorage.getItem("scoreboardArt"))||{}}catch(e){}
  if(c.k==k)return Promise.resolve(c.u);
  var it=function(){return jget("https://itunes.apple.com/search?entity=song&limit=1&term="+encodeURIComponent(g.a+" "+g.t)).then(function(j){var r=(j.results||[])[0];return r?r.artworkUrl100.replace("100x100","300x300"):""})};
  return(g.id?jget("https://open.spotify.com/oembed?url="+encodeURIComponent("https://open.spotify.com/track/"+g.id)).then(function(j){return j.thumbnail_url||it()}).catch(it):it()).catch(function(){return""}).then(function(u){if(u)try{localStorage.setItem("scoreboardArt",JSON.stringify({k:k,u:u}))}catch(e){}return u})}
-function showSong(){var on=!!song,h=on?(song.u?'<img alt="" src="'+esc(song.u)+'" onerror="this.remove()">':"")+"<b>"+(song.now?"NOW PLAYING":"LAST PLAYED")+'</b><span class="so">'+esc(song.t)+'</span><span class="ar">'+esc(song.a)+"</span>":"";
+function showSong(){var on=!!song,h=on?(song.u?'<img alt="" src="'+esc(song.us||song.u)+'" onerror="this.remove()">':"")+"<b>"+(song.now?"NOW PLAYING":"LAST PLAYED")+'</b><span class="so">'+esc(song.t)+'</span><span class="ar">'+esc(song.a)+"</span>":"";
  if(q.strip==null&&!!document.body.classList.contains("np")!=on){document.body.classList.toggle("np",on);fit($("stage"))}if(q.strip!=null)h=(on?h:"<b>RYAN'S ARCADE</b>")+'<span class="ck">'+tm(new Date())+"</span>";if(showSong.h!=h){showSong.h=h;$("np").innerHTML=h}}
 function showAlbum(){var g=song;document.body.classList.toggle("on",!!g);if(!g){if(!document.querySelector(".em")||showAlbum.k!=""){showAlbum.k="";$("stage").innerHTML=clock().h();reels()}return}
  var k=g.t+g.a+g.now+g.u;if(showAlbum.k==k)return;showAlbum.k=k;$("stage").innerHTML="";var big=(g.u||"").replace("ab67616d00001e02","ab67616d0000b273").replace("300x300","600x600"),n=g.t.length;
  $("al").innerHTML=(g.u?'<img class="bk0" alt="" src="'+esc(g.u)+'">':"")+'<div class="cv"><div class="vy"></div>'+(g.u?'<img alt="" src="'+esc(big)+'" data-s="'+esc(g.u)+'" onerror="if(this.src!=this.dataset.s)this.src=this.dataset.s">':"")+'</div><div class="tx"><div class="lb">'+(g.now?"NOW PLAYING":"LAST PLAYED")+'</div><h1 style="font-size:'+(n<16?11:n<30?9:n<55?7:5.4)+'vh">'+esc(g.t)+'</h1><div class="by">'+esc(g.a)+"</div></div>"}
 /* the song playing now, or the last one if it was in the past 15 minutes */
 function music(){musicBusy=true;setTimeout(function(){musicBusy=false},6000);
- return jget(LB+"playing-now").then(function(j){var g=songOf(j.payload.listens[0],true);if(g)return g;return jget(LB+"listens?count=1").then(function(k){g=songOf(k.payload.listens[0],false);return g&&Date.now()/1000-g.at<900?g:null})})
- .then(function(g){if(!g)return null;return artOf(g).then(function(u){g.u=u;return g})}).then(function(g){song=g;(q.album!=null?showAlbum:showSong)();try{localStorage.setItem("scoreboardSong",JSON.stringify({t:Date.now(),g:g}))}catch(e){}}).catch(function(){}).then(function(){musicBusy=false})}
-if(q.music){try{var sg=JSON.parse(localStorage.getItem("scoreboardSong"));if(sg&&Date.now()-sg.t<9e4){song=sg.g;if(q.album==null)showSong()}}catch(e){}(function loop(){music().then(function(){setTimeout(loop,15000)})})()}
+ return(KEYS?spotifySong():jget(LB+"playing-now").then(function(j){var g=songOf(j.payload.listens[0],true);if(g)return g;return jget(LB+"listens?count=1").then(function(k){g=songOf(k.payload.listens[0],false);return g&&Date.now()/1000-g.at<900?g:null})}))
+ .then(function(g){if(!g)return null;if(g.u!=null)return g;return artOf(g).then(function(u){g.u=u;return g})}).then(function(g){song=g;(q.album!=null?showAlbum:showSong)();try{localStorage.setItem("scoreboardSong",JSON.stringify({t:Date.now(),g:g}))}catch(e){}}).catch(function(){}).then(function(){musicBusy=false})}
+if(q.music||KEYS){try{var sg=JSON.parse(localStorage.getItem("scoreboardSong"));if(sg&&Date.now()-sg.t<9e4){song=sg.g;if(q.album==null)showSong()}}catch(e){}(function loop(){music().then(function(){setTimeout(loop,15000)})})()}
 /* one bad screen can't stop the show */
 var due=0,err="";
 function next(){var n=2;due=Date.now()+2000;try{n=step()}catch(e){err=String(e&&e.message||e).slice(0,60);$("upd").textContent=err+"   v"+VERSION}due=Date.now()+1000*n;if(STILL)reels();if(held)settle()}
@@ -363,7 +385,8 @@ try{var wk=new Worker(URL.createObjectURL(new Blob(["setInterval(function(){post
 /* give the slower feeds a moment to arrive so the saved screen can be found */
 function begin(){var t=Date.now();(function w(){var ok=!place;try{if(!ok){slides=build();ok=find(place)>=0}}catch(e){}if(ok||Date.now()-t>2500)next();else setTimeout(w,150)})()}
 function again(){load().then(function(){snap();var k=(slides[pos]||{}).key;slides=build();var i=-1;slides.forEach(function(s,n){if(s.key==k&&(i<0||Math.abs(n-pos)<Math.abs(i-pos)))i=n});if(i<0)i=slides.length?Math.min(Math.max(pos,0),slides.length-1):-1;pos=i;if(!(k&&slides[i]&&slides[i].x&&slides[i].key==k))draw()},function(){}).then(function(){setTimeout(again,CONFIG.refreshSeconds*1000)})}
-if(q.album!=null){document.body.classList.add("album");showAlbum();settle()}
+if(q.setup!=null)setup();
+else if(q.album!=null){document.body.classList.add("album");showAlbum();settle()}
 else if(q.strip!=null){document.body.classList.add("strip");showSong();setInterval(showSong,5000);settle()}
 else if(q.clock!=null){$("top").style.display=$("foot").style.display="none";$("stage").style.cssText="left:0;right:0;top:0;bottom:0";(function show(){$("stage").innerHTML=clock().h();var n=new Date();setTimeout(show,(3600-n.getMinutes()*60-n.getSeconds())*1000+300)})()}
 else if(q.bracket!=null){bload();$("title").textContent=CONFIG.name;$("count").textContent="College Football Playoff";(function show(){$("clock").textContent=tm(new Date());var b=bracket();$("stage").innerHTML=b?b.h():'<div class="msg">The playoff is over. See you next season.</div>';setTimeout(show,2e4)})();setTimeout(function(){var b=bracket();if(b)$("stage").innerHTML=b.h()},4e3)}
