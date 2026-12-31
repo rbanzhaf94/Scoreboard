@@ -52,15 +52,23 @@ html,body{height:100%;background:#07090d;color:#fff;overflow:hidden;font-family:
 #beat{position:absolute;right:0;bottom:0;width:1px;height:1px;animation:beat 1s linear infinite}@keyframes beat{from{opacity:.01}to{opacity:.02}}
 /* ?still - for TV boxes that show each screen as a still picture */
 .still .qz p{opacity:1;animation:none}.still .rs.go{transition:none}
+/* now playing strip */
+#np{display:none;position:fixed;left:0;right:0;bottom:0;height:10vh;z-index:6;background:linear-gradient(#241a10,#120c07);border-top:.45vh solid #ffb02e;align-items:center;padding:0 3vw;gap:1.6vw;white-space:nowrap}
+.np #np{display:flex}#np img{height:8vh;width:8vh;object-fit:cover;border-radius:.6vh;flex:none;background:#3a2a1c}
+#np b{flex:none;font-size:2.3vh;letter-spacing:.25vw;color:#ffb02e}#np .so{flex:0 9 auto;font-size:4.2vh;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis}#np .ar{font-size:3.4vh;color:#d9c9ae;min-width:0;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+.np #stage{top:9.3vh;bottom:15vh}.np #foot{bottom:11.3vh}.np .em{height:90vh}.np .emb{width:min(100vw,160vh);height:min(56.25vw,90vh)}.np .gf.fs{height:90vh}
+/* ?strip - only the strip, filling its own Yodeck region */
+.strip #top,.strip #foot,.strip #stage{display:none}.strip #np{display:flex;height:100vh;border-top-width:4.5vh;gap:16vh}.strip #np img{height:78vh;width:78vh;border-radius:6vh}.strip #np b{font-size:24vh;letter-spacing:4vh}.strip #np .so{font-size:44vh}.strip #np .ar{font-size:36vh}.strip #np .ck{margin-left:auto;flex:none;font-size:36vh;font-weight:700;color:#ffd23f}
 </style></head><body>
 <div id="top"><span id="title"></span><span id="count"></span><span id="clock"></span></div>
 <div id="stage"></div>
 <div id="foot"><span id="page"></span><span id="upd"></span></div>
 <div id="beat"></div>
+<div id="np"></div>
 <iframe id="hold" style="display:none"></iframe>
 <script>
 /* ====== CHANGE THESE IF YOU WANT ====== */
-var VERSION = "15";
+var VERSION = "16";
 var CONFIG = {
   name: "RYAN'S ARCADE",
   favorites: ["NFL:KC", "CFB:NEB", "CBB:NEB", "WBB:NEB", "WVB:NEB"],  // these get the full-screen board
@@ -132,7 +140,7 @@ var L={
 var q={};location.search.slice(1).split("&").forEach(function(p){var a=p.split("=");if(a[0])q[a[0]]=decodeURIComponent(a[1]||"")});
 if(q.leagues)CONFIG.leagues=q.leagues.toUpperCase().split(",");
 setTimeout(release,15000);
-var STILL=q.still!=null;if(STILL)document.body.className="still";
+var STILL=q.still!=null;if(STILL)document.body.classList.add("still");
 var data={},lastOK=0,slides=[],pos=-1,failed=false;
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -318,10 +326,25 @@ function step(){slides=build();if(!slides.length){pos=-1;draw();return 5}
  place=s.hot&&place?{k:place.k,i:place.i,c:place.c,h:1,t:Date.now()}:{k:s.key,i:pos,c:cyc,h:s.hot?1:0,t:Date.now()};
  window.name="sb:"+JSON.stringify(place);try{localStorage.setItem("scoreboardPlace",JSON.stringify(place))}catch(e){}
  draw();return s.x?s.sec||CONFIG.extraSeconds:s.h?CONFIG.heroSeconds:s.all&&s.g.length>9?20:CONFIG.gridSeconds}
+/* Now playing: add &music=NAME to the address, where NAME is a ListenBrainz user name. */
+var song=null,musicBusy=false,LB="https://api.listenbrainz.org/1/user/"+encodeURIComponent(q.music||"")+"/";
+function jget(u,ms){var x=new AbortController(),t=setTimeout(function(){x.abort()},ms||4000);return fetch(u,{signal:x.signal,cache:"no-store"}).then(function(r){clearTimeout(t);if(!r.ok)throw 0;return r.json()})}
+function songOf(l,now){if(!l)return null;var m=l.track_metadata||{},a=m.additional_info||{},id=(/track\/([A-Za-z0-9]+)/.exec(a.spotify_id||a.origin_url||"")||[])[1]||"";return m.track_name?{t:m.track_name,a:m.artist_name||"",id:id,now:now,at:l.listened_at||0}:null}
+function artOf(g){var k=(g.id||g.a+"|"+g.t),c={};try{c=JSON.parse(localStorage.getItem("scoreboardArt"))||{}}catch(e){}
+ if(c.k==k)return Promise.resolve(c.u);
+ var it=function(){return jget("https://itunes.apple.com/search?entity=song&limit=1&term="+encodeURIComponent(g.a+" "+g.t)).then(function(j){var r=(j.results||[])[0];return r?r.artworkUrl100.replace("100x100","300x300"):""})};
+ return(g.id?jget("https://open.spotify.com/oembed?url="+encodeURIComponent("https://open.spotify.com/track/"+g.id)).then(function(j){return j.thumbnail_url||it()}).catch(it):it()).catch(function(){return""}).then(function(u){if(u)try{localStorage.setItem("scoreboardArt",JSON.stringify({k:k,u:u}))}catch(e){}return u})}
+function showSong(){var on=!!song,h=on?(song.u?'<img alt="" src="'+esc(song.u)+'" onerror="this.remove()">':"")+"<b>"+(song.now?"NOW PLAYING":"LAST PLAYED")+'</b><span class="so">'+esc(song.t)+'</span><span class="ar">'+esc(song.a)+"</span>":"";
+ if(q.strip==null&&!!document.body.classList.contains("np")!=on){document.body.classList.toggle("np",on);fit($("stage"))}if(q.strip!=null)h=(on?h:"<b>RYAN'S ARCADE</b>")+'<span class="ck">'+tm(new Date())+"</span>";if(showSong.h!=h){showSong.h=h;$("np").innerHTML=h}}
+/* the song playing now, or the last one if it was in the past 15 minutes */
+function music(){musicBusy=true;setTimeout(function(){musicBusy=false},6000);
+ return jget(LB+"playing-now").then(function(j){var g=songOf(j.payload.listens[0],true);if(g)return g;return jget(LB+"listens?count=1").then(function(k){g=songOf(k.payload.listens[0],false);return g&&Date.now()/1000-g.at<900?g:null})})
+ .then(function(g){if(!g)return null;return artOf(g).then(function(u){g.u=u;return g})}).then(function(g){song=g;showSong();try{localStorage.setItem("scoreboardSong",JSON.stringify({t:Date.now(),g:g}))}catch(e){}}).catch(function(){}).then(function(){musicBusy=false})}
+if(q.music){try{var sg=JSON.parse(localStorage.getItem("scoreboardSong"));if(sg&&Date.now()-sg.t<9e4){song=sg.g;showSong()}}catch(e){}(function loop(){music().then(function(){setTimeout(loop,15000)})})()}
 /* one bad screen can't stop the show */
 var due=0,err="";
 function next(){var n=2;due=Date.now()+2000;try{n=step()}catch(e){err=String(e&&e.message||e).slice(0,60);$("upd").textContent=err+"   v"+VERSION}due=Date.now()+1000*n;if(STILL)reels();if(held)settle()}
-function settle(){var im=[].slice.call(document.images),t=Date.now();(function w(){if(im.every(function(i){return i.complete})||Date.now()-t>4000)requestAnimationFrame(function(){setTimeout(release,700)});else setTimeout(w,100)})()}
+function settle(){var t=Date.now();(function w(){var im=[].slice.call(document.images);if((!musicBusy||Date.now()-t>4000)&&im.every(function(i){return i.complete})||Date.now()-t>6500)requestAnimationFrame(function(){setTimeout(release,700)});else setTimeout(w,100)})()}
 function tick(){if(due&&Date.now()>=due)next()}
 /* three separate clocks move the show along, in case the TV box pauses one of them */
 setInterval(tick,500);
@@ -330,7 +353,8 @@ try{var wk=new Worker(URL.createObjectURL(new Blob(["setInterval(function(){post
 /* give the slower feeds a moment to arrive so the saved screen can be found */
 function begin(){var t=Date.now();(function w(){var ok=!place;try{if(!ok){slides=build();ok=find(place)>=0}}catch(e){}if(ok||Date.now()-t>2500)next();else setTimeout(w,150)})()}
 function again(){load().then(function(){snap();var k=(slides[pos]||{}).key;slides=build();var i=-1;slides.forEach(function(s,n){if(s.key==k&&(i<0||Math.abs(n-pos)<Math.abs(i-pos)))i=n});if(i<0)i=slides.length?Math.min(Math.max(pos,0),slides.length-1):-1;pos=i;if(!(k&&slides[i]&&slides[i].x&&slides[i].key==k))draw()},function(){}).then(function(){setTimeout(again,CONFIG.refreshSeconds*1000)})}
-if(q.clock!=null){$("top").style.display=$("foot").style.display="none";$("stage").style.cssText="left:0;right:0;top:0;bottom:0";(function show(){$("stage").innerHTML=clock().h();var n=new Date();setTimeout(show,(3600-n.getMinutes()*60-n.getSeconds())*1000+300)})()}
+if(q.strip!=null){document.body.classList.add("strip");showSong();setInterval(showSong,5000);settle()}
+else if(q.clock!=null){$("top").style.display=$("foot").style.display="none";$("stage").style.cssText="left:0;right:0;top:0;bottom:0";(function show(){$("stage").innerHTML=clock().h();var n=new Date();setTimeout(show,(3600-n.getMinutes()*60-n.getSeconds())*1000+300)})()}
 else if(q.bracket!=null){bload();$("title").textContent=CONFIG.name;$("count").textContent="College Football Playoff";(function show(){$("clock").textContent=tm(new Date());var b=bracket();$("stage").innerHTML=b?b.h():'<div class="msg">The playoff is over. See you next season.</div>';setTimeout(show,2e4)})();setTimeout(function(){var b=bracket();if(b)$("stage").innerHTML=b.h()},4e3)}
 else{var quick=!window.MOCK&&unsnap(),begun=false;function first(){if(!begun){begun=true;begin()}}
 if(!window.MOCK||window.XTEST)startExtras();
