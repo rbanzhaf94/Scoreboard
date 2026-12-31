@@ -52,6 +52,8 @@ html,body{height:100%;background:#07090d;color:#fff;overflow:hidden;font-family:
 .gf{height:100%;display:flex;align-items:center;justify-content:center}.gf img{border-radius:1vh}.gf.fs{position:fixed;left:0;top:0;width:100vw;height:100vh;background:#07090d;z-index:5}.gf.fs img{width:100%;height:100%;object-fit:contain;border-radius:0}
 .msg{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:5vh;color:#c3cad6;padding:0 8vw}
 #beat{position:absolute;right:0;bottom:0;width:1px;height:1px;animation:beat 1s linear infinite}@keyframes beat{from{opacity:.01}to{opacity:.02}}
+/* ?still - for TV boxes that show each screen as a still picture */
+.still .qz p{opacity:1;animation:none}.still .rs.go{transition:none}.still .rl.s,.still .sg{display:none}
 </style></head><body>
 <div id="top"><span id="title"></span><span id="count"></span><span id="clock"></span></div>
 <div id="stage"></div>
@@ -60,7 +62,7 @@ html,body{height:100%;background:#07090d;color:#fff;overflow:hidden;font-family:
 <iframe id="hold" style="display:none"></iframe>
 <script>
 /* ====== CHANGE THESE IF YOU WANT ====== */
-var VERSION = "12";
+var VERSION = "13";
 var CONFIG = {
   name: "RYAN'S ARCADE",
   favorites: ["NFL:KC", "CFB:NEB", "CBB:NEB", "WBB:NEB", "WVB:NEB"],  // these get the full-screen board
@@ -132,6 +134,7 @@ var L={
 var q={};location.search.slice(1).split("&").forEach(function(p){var a=p.split("=");if(a[0])q[a[0]]=decodeURIComponent(a[1]||"")});
 if(q.leagues)CONFIG.leagues=q.leagues.toUpperCase().split(",");
 setTimeout(release,15000);
+var STILL=q.still!=null;if(STILL)document.body.className="still";
 var data={},lastOK=0,slides=[],pos=-1,failed=false;
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -162,9 +165,9 @@ function load(){if(window.MOCK){CONFIG.leagues.forEach(function(k){data[k]=(MOCK
 /* ---- slower feeds for the extra screens ---- */
 var X={},old={},ST={};
 /* keep the newest data on the box, so a reload draws right away instead of showing Loading */
-function snap(){if(window.MOCK)return;try{var w={};CONFIG.leagues.forEach(function(k){w[k]=L[k].wait||0});localStorage.setItem("scoreboardData",JSON.stringify({v:VERSION,l:CONFIG.leagues.join(),t:Date.now(),ok:lastOK,data:data,X:X,old:old,ST:ST,w:w}))}catch(e){}}
+function snap(){if(window.MOCK)return;try{var w={};CONFIG.leagues.forEach(function(k){w[k]=L[k].wait||0});localStorage.setItem("scoreboardData",JSON.stringify({v:VERSION,l:CONFIG.leagues.join(),t:Date.now(),ok:lastOK,data:data,X:X,old:old,ST:ST,w:w,bg:Object.keys(BG).reduce(function(o,k){var g=BG[k];o[k]={s:g.s,n:g.n,live:g.live,d:g.d,tv:g.tv};return o},{})}))}catch(e){}}
 function unsnap(){try{var j=JSON.parse(localStorage.getItem("scoreboardData"));if(!j||j.v!=VERSION||j.l!=CONFIG.leagues.join()||Date.now()-j.t>18e5||!j.ok)return false;
- [j.data,j.old].forEach(function(o){Object.keys(o).forEach(function(k){o[k].forEach(function(g){g.date=new Date(g.date)})})});data=j.data;old=j.old;X=j.X;ST=j.ST||{};lastOK=j.ok;CONFIG.leagues.forEach(function(k){L[k].wait=j.w[k]});return true}catch(e){return false}}
+ [j.data,j.old].forEach(function(o){Object.keys(o).forEach(function(k){o[k].forEach(function(g){g.date=new Date(g.date)})})});data=j.data;old=j.old;X=j.X;ST=j.ST||{};lastOK=j.ok;Object.keys(j.bg||{}).forEach(function(k){if(BG[k])Object.keys(j.bg[k]).forEach(function(p){BG[k][p]=j.bg[k][p]})});CONFIG.leagues.forEach(function(k){L[k].wait=j.w[k]});return true}catch(e){return false}}
 function later(u,ms,go){var a=Date.now()-(ST[u]||0);if(a<ms)setTimeout(go,ms-a);else go()}
 function slow(path,mins,fn,full){function go(){var u=full||path,x=new AbortController(),t=setTimeout(function(){x.abort()},25000);
   fetch(full?u:B+u,{signal:x.signal}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){clearTimeout(t);fn(j);ST[u]=Date.now();setTimeout(snap,500);setTimeout(go,mins*6e4)}).catch(function(){clearTimeout(t);setTimeout(go,3e5)})}later(full||path,mins*6e4,go)}
@@ -217,7 +220,7 @@ function bteam(v){if(v.charAt(0)!="@")return v;var g=BG[v.slice(1)];return bwin(
 function bwin(g){return g.s&&!g.live&&g.s[0]!=g.s[1]?bteam(g.s[0]>g.s[1]?g.a:g.b):null}
 function bload(){var want={},moved=false,now=Date.now();Object.keys(BG).forEach(function(k){var g=BG[k],t=+new Date(g.d);if((!g.s||g.live)&&now>t-36e5*10){want[g.d.slice(0,10).replace(/-/g,"")]=1}});
  Promise.all(Object.keys(want).map(function(d){return get("football/college-football/scoreboard?groups=80&limit=100&dates="+d).then(function(j){Object.keys(BG).forEach(function(k){var g=BG[k],A=bteam(g.a),B=bteam(g.b);if(!A||!B||(g.s&&!g.live))return;(j.events||[]).forEach(function(e){var c=e.competitions[0],T=c.competitors||[],f=function(n){return T.filter(function(x){return String((x.team||{}).id)==String(CT[n][1])})[0]},p=f(A),q=f(B),st=((c.status||e.status||{}).type)||{};if(!p||!q)return;
-  g.tv=((c.broadcasts||[])[0]||{}).names?c.broadcasts[0].names[0]:g.tv;if(st.state=="pre"){g.d=e.date;return}g.live=st.state=="in";if(!g.live)moved=true;g.s=[+p.score,+q.score];g.n=st.shortDetail||""})})}).catch(function(){})})).then(function(){setTimeout(bload,moved?300:45e3)})}
+  g.tv=((c.broadcasts||[])[0]||{}).names?c.broadcasts[0].names[0]:g.tv;if(st.state=="pre"){g.d=e.date;return}g.live=st.state=="in";if(!g.live)moved=true;g.s=[+p.score,+q.score];g.n=st.shortDetail||""})})}).catch(function(){})})).then(function(){snap();setTimeout(bload,moved?300:45e3)})}
 function bracket(){if(Date.now()>+new Date("2027-02-03"))return null;return{t:"College Football Playoff",sec:22,h:function(){
  function box(k){var g=BG[k],A=bteam(g.a),B=bteam(g.b),W=bwin(g);function line(n,ref,i){if(!n)return'<div class="bt q"><span class="ba">'+BG[ref.slice(1)].h.replace(" Bowl","")+" winner</span></div>";return'<div class="bt'+(W?W==n?" w":" l":"")+'"><span class="sd">'+CT[n][0]+"</span>"+logo({logo:"https://a.espncdn.com/i/teamlogos/ncaa/500/"+CT[n][1]+".png"})+'<span class="ba">'+n+'</span><span class="bz">'+(g.s?g.s[i]:"")+"</span></div>"}
   var d=new Date(g.d);return'<div class="bg'+(k=="f"?" f":"")+'" style="left:'+g.x+"%;top:"+g.y+'%"><div class="bh">'+(k=="f"?"Championship":g.h||"&nbsp;")+"</div>"+line(A,g.a,0)+line(B,g.b,1)+'<div class="bs'+(g.live?" on":"")+'">'+(g.s?esc(g.n||"Final"):day(d)+" "+tm(d))+"</div></div>"}
@@ -228,11 +231,12 @@ var reel=null;
 function clock(){return{t:"",sec:CONFIG.clockSeconds,h:function(){var d=new Date();function star(x,y,r,c){var p=[];for(var i=0;i<16;i++){var a=i*Math.PI/8,q=i%2?r*.2:i%4?r*.62:r;p.push((x+q*Math.sin(a)).toFixed(1)+","+(y-q*Math.cos(a)).toFixed(1))}return'<polygon points="'+p.join(" ")+'" fill="'+c+'"/>'}
  function w(c){var o="";for(var i=0;i<11;i++)o+="<b>"+i%10+"</b>";return'<div class="rl'+(c||"")+'"><div class="rs">'+o+"</div></div>"}
  function lamps(a,on){return'<div class="dl">'+a.map(function(x,i){return"<i"+(on.indexOf(i)>-1?' class="on"':"")+">"+x+"</i>"}).join("")+"</div>"}
- return'<div class="em"><svg viewBox="0 0 1600 830" preserveAspectRatio="xMidYMid slice"><polygon points="0,0 620,0 0,520" fill="#c8321f"/><polygon points="1600,830 980,830 1600,310" fill="#c8321f"/><polygon points="620,0 700,0 0,590 0,520" fill="#f2c14e"/><polygon points="980,830 900,830 1600,240 1600,310" fill="#f2c14e"/>'+star(110,690,105,"#f4ead0")+star(1490,130,105,"#f4ead0")+star(270,770,45,"#f2c14e")+star(1330,60,45,"#f2c14e")+'</svg><div id="dl1">'+lamps(["SUN","MON","TUE","WED","THU","FRI","SAT"],[d.getDay()])+'</div><div class="box">'+w()+w()+'<div class="gp"></div>'+w()+w()+'<div class="gp"></div>'+w(" s")+w(" s")+'</div><div id="dl2">'+lamps(["AM",["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"][d.getMonth()]+" "+d.getDate(),"PM"],[1,d.getHours()<12?0:2])+"</div></div>"}}}
+ return'<div class="em"><svg viewBox="0 0 1600 830" preserveAspectRatio="xMidYMid slice"><polygon points="0,0 620,0 0,520" fill="#c8321f"/><polygon points="1600,830 980,830 1600,310" fill="#c8321f"/><polygon points="620,0 700,0 0,590 0,520" fill="#f2c14e"/><polygon points="980,830 900,830 1600,240 1600,310" fill="#f2c14e"/>'+star(110,690,105,"#f4ead0")+star(1490,130,105,"#f4ead0")+star(270,770,45,"#f2c14e")+star(1330,60,45,"#f2c14e")+'</svg><div id="dl1">'+lamps(["SUN","MON","TUE","WED","THU","FRI","SAT"],[d.getDay()])+'</div><div class="box">'+w()+w()+'<div class="gp"></div>'+w()+w()+'<div class="gp sg"></div>'+w(" s")+w(" s")+'</div><div id="dl2">'+lamps(["AM",["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"][d.getMonth()]+" "+d.getDate(),"PM"],[1,d.getHours()<12?0:2])+"</div></div>"}}}
 /* wheels only turn forward, one number at a time, like the real thing */
 function reels(){var e=[].slice.call(document.querySelectorAll(".rs"));if(!e.length){reel=null;return}
  if(!reel||reel.e[0]!=e[0])reel={e:e,at:e.map(function(){return 0})};
  var d=new Date(),h=d.getHours()%12||12,want=(("0"+h).slice(-2)+("0"+d.getMinutes()).slice(-2)+("0"+d.getSeconds()).slice(-2)).split("");
+ if(STILL){e.forEach(function(x,i){x.style.transform="translateY(-"+want[i]*100/11+"%)"});return}
  e.forEach(function(x,i){if(reel.at[i]==10){reel.at[i]=0;x.className="rs";x.style.transform="translateY(0)";x.offsetHeight}
   if(reel.at[i]!=+want[i]){reel.at[i]++;x.className="rs go";x.style.transform="translateY(-"+reel.at[i]*100/11+"%)"}})}
 setInterval(reels,160);
@@ -315,7 +319,7 @@ function step(){slides=build();if(!slides.length){pos=-1;draw();return 5}
  draw();return s.x?s.sec||CONFIG.extraSeconds:s.h?CONFIG.heroSeconds:s.all&&s.g.length>9?20:CONFIG.gridSeconds}
 /* one bad screen can't stop the show */
 var due=0,err="";
-function next(){var n=2;due=Date.now()+2000;try{n=step()}catch(e){err=String(e&&e.message||e).slice(0,60);$("upd").textContent=err+"   v"+VERSION}due=Date.now()+1000*n;if(held)settle()}
+function next(){var n=2;due=Date.now()+2000;try{n=step()}catch(e){err=String(e&&e.message||e).slice(0,60);$("upd").textContent=err+"   v"+VERSION}due=Date.now()+1000*n;if(STILL)reels();if(held)settle()}
 function settle(){var im=[].slice.call(document.images),t=Date.now();(function w(){if(im.every(function(i){return i.complete})||Date.now()-t>4000)requestAnimationFrame(function(){setTimeout(release,700)});else setTimeout(w,100)})()}
 function tick(){if(due&&Date.now()>=due)next()}
 /* three separate clocks move the show along, in case the TV box pauses one of them */
