@@ -51,13 +51,15 @@ html,body{height:100%;background:#07090d;color:#fff;overflow:hidden;font-family:
 .bg.f .bt{height:8.6vh;font-size:3vh}.br{position:absolute;top:0;font-size:2.6vh;font-weight:700;color:#aeb7c4;text-align:center;width:13%}.bc{position:absolute;left:36%;width:28%;top:12%;text-align:center;font-size:5vh;font-weight:700;line-height:1.15}.bc .lgo{font-size:8vh;margin:0 auto 1vh}.bc small{display:block;font-size:2.8vh;color:#ffd23f}
 .gf{height:100%;display:flex;align-items:center;justify-content:center}.gf img{border-radius:1vh}.gf.fs{position:fixed;left:0;top:0;width:100vw;height:100vh;background:#07090d;z-index:5}.gf.fs img{width:100%;height:100%;object-fit:contain;border-radius:0}
 .msg{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:5vh;color:#c3cad6;padding:0 8vw}
+#beat{position:absolute;right:0;bottom:0;width:1px;height:1px;animation:beat 1s linear infinite}@keyframes beat{from{opacity:.01}to{opacity:.02}}
 </style></head><body>
 <div id="top"><span id="title"></span><span id="count"></span><span id="clock"></span></div>
 <div id="stage"></div>
 <div id="foot"><span id="page"></span><span id="upd"></span></div>
+<div id="beat"></div>
 <script>
 /* ====== CHANGE THESE IF YOU WANT ====== */
-var VERSION = "10";
+var VERSION = "11";
 var CONFIG = {
   name: "RYAN'S ARCADE",
   favorites: ["NFL:KC", "CFB:NEB", "CBB:NEB", "WBB:NEB", "WVB:NEB"],  // these get the full-screen board
@@ -258,7 +260,8 @@ function build(){var s=[],live=0,all=[];
   CONFIG.leagues.forEach(function(k){pages(k,function(g){return g.state=="post"&&today(g.date)&&!g.off},"Final",0,2)});
   var y=yest().toDateString();CONFIG.leagues.forEach(function(k){if(old[k])pages(k,function(){return true},"Last night's finals",old[k],1);else if(k=="NFL"||k=="CFB")pages(k,function(g){return g.state=="post"&&!today(g.date)&&!g.off},"Latest finals",0,2)});
   if(!s.length||!live)["NFL","CFB"].forEach(function(k){pages(k,function(g){return g.state=="pre"&&!today(g.date)&&!g.off},"Next games",0,2)})}
- s=mix(s,extras(),live);
+ var ex=[];try{ex=extras()}catch(e){err=String(e&&e.message||e).slice(0,60)}
+ s=mix(s,ex,live);
  s.live=live;s.all=all;return s}
 var bad={};
 function small(u){var m=u.match(/^https:\/\/a\.espncdn\.com(\/i\/teamlogos\/[^?]+)$/);return m?"https://a.espncdn.com/combiner/i?img="+m[1]+"&h=300&w=300":u}
@@ -273,7 +276,7 @@ function hs(t,g){var ink=lum(t.bg)>.35?"#0b0d12":"#fff";return'<div class="side'
 function hero(g){var b=g.a.ball?"&#9664; ":"",e=g.h.ball?" &#9654;":"";return'<div class="hero">'+hs(g.a,g)+'<div class="mid"><div class="lg">'+L[g.k].t+(g.tv?"<br>"+esc(g.tv):"")+'</div><div class="ck">'+(g.state=="pre"&&!g.off?day(g.date)+"<br>"+tm(g.date).replace(" ","&nbsp;"):esc(when(g)))+"</div>"+(g.state=="in"&&(g.dd||g.a.ball||g.h.ball)?'<div class="dd'+(g.rz?" red":"")+'">'+b+esc(g.dd)+(g.at?"<br>at "+esc(g.at):"")+e+"</div>":"")+"</div>"+hs(g.h,g)+"</div>"}
 function draw(){var s=slides[pos],st=$("stage");$("title").textContent=CONFIG.name;$("count").textContent=slides.live?slides.live+(slides.live==1?" game":" games")+" live":"";
  $("clock").textContent=tm(new Date());$("page").textContent="";
- $("upd").textContent=(lastOK?(failed||Date.now()-lastOK>480000?"Trying to reconnect. ":"")+"Scores updated "+tm(new Date(lastOK)):"")+"   v"+VERSION;
+ $("upd").textContent=(lastOK?(failed||Date.now()-lastOK>480000?"Trying to reconnect. ":"")+"Scores updated "+tm(new Date(lastOK)):"")+(err?"   "+err:"")+"   v"+VERSION;
  $("count").className=s&&s.x?"xt":"";if(s&&s.x){$("count").textContent=s.t;st.innerHTML=s.h();fit(st);return}
  if(!s){st.innerHTML='<div class="msg">'+(lastOK?"No games right now. Scores will show up here when they start.":failed?"Can't reach the scores. Check the internet connection. Trying again.":"Loading scores...")+"</div>";return}
  if(s.h&&!s.x){var g=slides.all.filter(function(x){return x.k+x.id==s.h})[0];st.innerHTML=hero(g);return}
@@ -282,14 +285,38 @@ function draw(){var s=slides[pos],st=$("stage");$("title").textContent=CONFIG.na
  if(s.all){c=n==1?1:n<=4?2:n<=9?3:n<=20?4:5;r=Math.ceil(n/c);ab=n>12;f=r==1?7:r==2?(c==3?5:6):r==3?(c==4?4.1:4.7):r==4?3.9:r==5?3.5:2.8}
  st.innerHTML='<div class="grid" style="grid-template-columns:repeat('+c+',minmax(0,1fr));grid-template-rows:repeat('+r+',minmax(0,1fr))">'+s.g.map(function(g){return card(g,f,s.all,ab,s.all&&c>3)}).join("")+"</div>";fit(st)}
 function fit(st){[].forEach.call(st.querySelectorAll(".nm"),function(e){for(var z=95;z>=65&&e.scrollWidth>e.clientWidth;z-=5)e.style.fontSize=z+"%"})}
-/* remember the place, so a playlist that leaves and comes back picks up where it stopped (the newest scores show first) */
-var place=null,shown=0;try{place=JSON.parse(localStorage.getItem("scoreboardPlace"));if(place&&Date.now()-place.t<432e5)cyc=place.c||0;else place=null}catch(e){place=null}
-function next(){slides=build();if(++shown==2&&place){var at=-1;slides.forEach(function(s,n){if(at<0&&!s.hot&&s.key==place.k)at=n});if(at>=0)pos=at}if(pos+1>=slides.length&&pos>=0){cyc++;slides=build();pos=-1}pos=slides.length?pos+1:-1;draw();var s=slides[pos];if(shown>1&&s&&!s.hot)try{localStorage.setItem("scoreboardPlace",JSON.stringify({k:s.key,c:cyc,t:Date.now()}))}catch(e){}setTimeout(next,1000*(!s?5:s.x?s.sec||CONFIG.extraSeconds:s.h?CONFIG.heroSeconds:s.all&&s.g.length>9?20:CONFIG.gridSeconds))}
+/* Remember the place. A playlist reloads this page every time it comes around, so each visit starts on the
+   screen after the last one shown. When games are live, every other visit opens on the live scores. */
+var place=null,shown=0,resume=null;try{place=JSON.parse(localStorage.getItem("scoreboardPlace"));if(place&&Date.now()-place.t<432e5)cyc=place.c||0;else place=null}catch(e){place=null}
+function find(p){var at=-1,i=p.i||0;slides.forEach(function(s,n){if(s.key==p.k&&(at<0||Math.abs(n-i)<Math.abs(at-i)))at=n});return at}
+function goTo(p){var at=find(p);pos=at>=0?at:Math.min(p.i||0,slides.length)-1}
+function step(){slides=build();if(!slides.length){pos=-1;draw();return 5}
+ var hot=-1;slides.forEach(function(s,n){if(hot<0&&s.hot)hot=n});
+ if(!shown){if(!place)pos=Math.floor(Math.random()*slides.length)-1;
+  else if(hot>=0&&!place.h){resume=place;pos=hot-1}
+  else{goTo(place);if(slides[pos+1]&&slides[pos+1].hot)pos++}}
+ else if(resume){goTo(resume);resume=null;if(slides[pos+1]&&slides[pos+1].hot)pos++}
+ shown++;
+ if(pos+1>=slides.length){cyc++;slides=build();pos=-1}
+ pos++;var s=slides[pos];
+ place=s.hot&&place?{k:place.k,i:place.i,c:place.c,h:1,t:Date.now()}:{k:s.key,i:pos,c:cyc,h:s.hot?1:0,t:Date.now()};
+ try{localStorage.setItem("scoreboardPlace",JSON.stringify(place))}catch(e){}
+ draw();return s.x?s.sec||CONFIG.extraSeconds:s.h?CONFIG.heroSeconds:s.all&&s.g.length>9?20:CONFIG.gridSeconds}
+/* one bad screen can't stop the show */
+var due=0,err="";
+function next(){var n=2;due=Date.now()+2000;try{n=step()}catch(e){err=String(e&&e.message||e).slice(0,60);$("upd").textContent=err+"   v"+VERSION}due=Date.now()+1000*n}
+function tick(){if(due&&Date.now()>=due)next()}
+/* three separate clocks move the show along, in case the TV box pauses one of them */
+setInterval(tick,500);
+$("beat").addEventListener("animationiteration",tick);
+try{var wk=new Worker(URL.createObjectURL(new Blob(["setInterval(function(){postMessage(1)},1000)"])));wk.onmessage=tick}catch(e){}
+/* give the slower feeds a moment to arrive so the saved screen can be found */
+function begin(){var t=Date.now();(function w(){var ok=!place;try{if(!ok){slides=build();ok=find(place)>=0}}catch(e){}if(ok||Date.now()-t>2500)next();else setTimeout(w,150)})()}
 function again(){load().then(function(){var k=(slides[pos]||{}).key;slides=build();var i=-1;slides.forEach(function(s,n){if(s.key==k&&(i<0||Math.abs(n-pos)<Math.abs(i-pos)))i=n});if(i<0)i=slides.length?Math.min(Math.max(pos,0),slides.length-1):-1;pos=i;if(!(k&&slides[i]&&slides[i].x&&slides[i].key==k))draw()},function(){}).then(function(){setTimeout(again,CONFIG.refreshSeconds*1000)})}
 if(q.clock!=null){$("top").style.display=$("foot").style.display="none";$("stage").style.cssText="left:0;right:0;top:0;bottom:0";(function show(){$("stage").innerHTML=clock().h();var n=new Date();setTimeout(show,(3600-n.getMinutes()*60-n.getSeconds())*1000+300)})()}
 else if(q.bracket!=null){bload();$("title").textContent=CONFIG.name;$("count").textContent="College Football Playoff";(function show(){$("clock").textContent=tm(new Date());var b=bracket();$("stage").innerHTML=b?b.h():'<div class="msg">The playoff is over. See you next season.</div>';setTimeout(show,2e4)})();setTimeout(function(){var b=bracket();if(b)$("stage").innerHTML=b.h()},4e3)}
 else{if(!window.MOCK||window.XTEST)startExtras();
-draw();load().then(function(){next();setTimeout(again,CONFIG.refreshSeconds*1000)});}
+draw();load().then(function(){begin();setTimeout(again,CONFIG.refreshSeconds*1000)});}
 setInterval(function(){$("clock").textContent=tm(new Date())},5000);
 if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(function(){});
 </script></body></html>
