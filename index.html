@@ -76,7 +76,7 @@ html,body{height:100%;background:#07090d;color:#fff;overflow:hidden;font-family:
 <iframe id="hold" style="display:none"></iframe>
 <script>
 /* ====== CHANGE THESE IF YOU WANT ====== */
-var VERSION = "18";
+var VERSION = "19";
 var CONFIG = {
   name: "RYAN'S ARCADE",
   favorites: ["NFL:KC", "CFB:NEB", "CBB:NEB", "WBB:NEB", "WVB:NEB"],  // these get the full-screen board
@@ -342,6 +342,8 @@ var KEYS=null,AC="scoreboardSpotify";
 function unpack(h){try{var a=JSON.parse(atob(h.replace(/-/g,"+").replace(/_/g,"/")));return a.length==3&&a[0]&&a[1]&&a[2]?a:null}catch(e){return null}}
 function pack(a){return btoa(JSON.stringify(a)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
 (function(){var m=/[#&]sp=([\w-]+)/.exec(location.hash);if(m)KEYS=unpack(m[1])})();
+/* The TV refreshes by opening the same address again. With a # in it, a browser just jumps instead of reloading, so step off that exact address. */
+if(KEYS&&q.setup==null){try{history.replaceState(null,"",location.pathname+location.search.replace(/&r=\d+/,"")+"&r="+Date.now()+location.hash)}catch(e){}window.addEventListener("hashchange",function(){location.reload()})}
 function sget(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
 function sset(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function token(K,fresh){var c=sget(AC);if(!fresh&&c&&c.f==K[2].slice(-8)&&c.x>Date.now()+6e4)return Promise.resolve(c.a);
