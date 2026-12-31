@@ -57,9 +57,10 @@ html,body{height:100%;background:#07090d;color:#fff;overflow:hidden;font-family:
 <div id="stage"></div>
 <div id="foot"><span id="page"></span><span id="upd"></span></div>
 <div id="beat"></div>
+<iframe id="hold" style="display:none"></iframe>
 <script>
 /* ====== CHANGE THESE IF YOU WANT ====== */
-var VERSION = "11";
+var VERSION = "12";
 var CONFIG = {
   name: "RYAN'S ARCADE",
   favorites: ["NFL:KC", "CFB:NEB", "CBB:NEB", "WBB:NEB", "WVB:NEB"],  // these get the full-screen board
@@ -113,6 +114,10 @@ var CONFIG = {
   ]
 };
 /* ====================================== */
+/* Some TV boxes freeze a web page the moment it finishes loading. An open, unfinished frame keeps this page "loading"
+   until the first screen is up. Add ?hold=all to the address to keep it that way for good. */
+var held=null;try{held=document.getElementById("hold").contentWindow.document;held.open();held.write(" ")}catch(e){held=null}
+function release(){if(held&&q.hold!="all"){try{held.close()}catch(e){}held=null}}
 var B="https://site.api.espn.com/apis/site/v2/sports/";
 var L={
  NFL:{t:"NFL",u:["football/nfl/scoreboard"]},
@@ -126,6 +131,7 @@ var L={
 };
 var q={};location.search.slice(1).split("&").forEach(function(p){var a=p.split("=");if(a[0])q[a[0]]=decodeURIComponent(a[1]||"")});
 if(q.leagues)CONFIG.leagues=q.leagues.toUpperCase().split(",");
+setTimeout(release,15000);
 var data={},lastOK=0,slides=[],pos=-1,failed=false;
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -154,9 +160,14 @@ function load(){if(window.MOCK){CONFIG.leagues.forEach(function(k){data[k]=(MOCK
   data[k]=g;lastOK=Date.now();
   var now=Date.now(),busy=g.some(function(x){return x.state=="in"||(x.state=="pre"&&!x.off&&x.date-now<6e5&&now-x.date<108e5)});L[k].wait=busy||rs.some(function(r){return !r})?0:now+3e5})}))}
 /* ---- slower feeds for the extra screens ---- */
-var X={},old={};
+var X={},old={},ST={};
+/* keep the newest data on the box, so a reload draws right away instead of showing Loading */
+function snap(){if(window.MOCK)return;try{var w={};CONFIG.leagues.forEach(function(k){w[k]=L[k].wait||0});localStorage.setItem("scoreboardData",JSON.stringify({v:VERSION,l:CONFIG.leagues.join(),t:Date.now(),ok:lastOK,data:data,X:X,old:old,ST:ST,w:w}))}catch(e){}}
+function unsnap(){try{var j=JSON.parse(localStorage.getItem("scoreboardData"));if(!j||j.v!=VERSION||j.l!=CONFIG.leagues.join()||Date.now()-j.t>18e5||!j.ok)return false;
+ [j.data,j.old].forEach(function(o){Object.keys(o).forEach(function(k){o[k].forEach(function(g){g.date=new Date(g.date)})})});data=j.data;old=j.old;X=j.X;ST=j.ST||{};lastOK=j.ok;CONFIG.leagues.forEach(function(k){L[k].wait=j.w[k]});return true}catch(e){return false}}
+function later(u,ms,go){var a=Date.now()-(ST[u]||0);if(a<ms)setTimeout(go,ms-a);else go()}
 function slow(path,mins,fn,full){function go(){var u=full||path,x=new AbortController(),t=setTimeout(function(){x.abort()},25000);
-  fetch(full?u:B+u,{signal:x.signal}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){clearTimeout(t);fn(j);setTimeout(go,mins*6e4)}).catch(function(){clearTimeout(t);setTimeout(go,3e5)})}go()}
+  fetch(full?u:B+u,{signal:x.signal}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){clearTimeout(t);fn(j);ST[u]=Date.now();setTimeout(snap,500);setTimeout(go,mins*6e4)}).catch(function(){clearTimeout(t);setTimeout(go,3e5)})}later(full||path,mins*6e4,go)}
 function ymd(d){return d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2)}
 function yest(){var d=new Date();d.setDate(d.getDate()-1);return d}
 var P={NFL:"football/nfl",CFB:"football/college-football",CBB:"basketball/mens-college-basketball",WBB:"basketball/womens-college-basketball",WVB:"volleyball/womens-college-volleyball"},
@@ -169,7 +180,7 @@ function stand(j,want){return(entries(j,want)||[]).map(function(e){return{logo:t
 function ranks(k){return function(j){var a=(j.rankings||[]).filter(function(r){return(r.ranks||[]).length>20}),r=a.filter(function(r){return r.type=="cfp"})[0]||a.filter(function(r){return r.type=="ap"})[0]||a[0];if(!r)return;
  X["rank"+k]={t:r.shortName||r.name,r:r.ranks.slice(0,25).map(function(q){return{n:q.current,logo:tl(q.team),nm:q.team.location||q.team.nickname,rec:q.recordSummary||"",fav:q.team.abbreviation=="NEB"}})}}}
 function startExtras(){if(CONFIG.extras.bracket)bload();if(CONFIG.extras.gifs)findGifs();var E=CONFIG.extras,S="https://site.api.espn.com/apis/v2/sports/";
- CONFIG.leagues.forEach(function(k){if(k=="NFL"||k=="CFB")return;(function go(){get(L[k].u[0]+(L[k].u[0].indexOf("?")>0?"&":"?")+"dates="+ymd(yest())).then(function(j){var y=yest().toDateString();old[k]=(j.events||[]).map(function(e){return parse(k,e)}).filter(function(g){return g&&g.state=="post"&&!g.off&&g.date.toDateString()==y&&(k!="CBB"&&!L[k].top||g.a.rank||g.h.rank||fav(g))});setTimeout(go,36e5)}).catch(function(){setTimeout(go,6e5)})})()});
+ CONFIG.leagues.forEach(function(k){if(k=="NFL"||k=="CFB")return;function go(){get(L[k].u[0]+(L[k].u[0].indexOf("?")>0?"&":"?")+"dates="+ymd(yest())).then(function(j){var y=yest().toDateString();old[k]=(j.events||[]).map(function(e){return parse(k,e)}).filter(function(g){return g&&g.state=="post"&&!g.off&&g.date.toDateString()==y&&(k!="CBB"&&!L[k].top||g.a.rank||g.h.rank||fav(g))});ST["old"+k]=Date.now();snap();setTimeout(go,36e5)}).catch(function(){setTimeout(go,6e5)})}later("old"+k,36e5,go)});
  if(E.countdown)CONFIG.favorites.forEach(function(f){var k=f.split(":")[0];if(TEAM[f]&&P[k])slow(P[k]+"/teams/"+TEAM[f][0],60,function(j){var e=((j.team||{}).nextEvent||[])[0];X["next"+f]=e||null})});
  if(E.rankings)["CFB","CBB"].forEach(function(k){slow(P[k]+"/rankings",360,ranks(k))});
  if(E.standings){slow("",120,function(j){X.west=stand(j,"AFC West")},S+"football/nfl/standings?level=3");slow("",120,function(j){X.b1gf=stand(j)},S+"football/college-football/standings?group=5");slow("",120,function(j){X.b1gb=stand(j)},S+"basketball/mens-college-basketball/standings?group=7")}
@@ -287,7 +298,7 @@ function draw(){var s=slides[pos],st=$("stage");$("title").textContent=CONFIG.na
 function fit(st){[].forEach.call(st.querySelectorAll(".nm"),function(e){for(var z=95;z>=65&&e.scrollWidth>e.clientWidth;z-=5)e.style.fontSize=z+"%"})}
 /* Remember the place. A playlist reloads this page every time it comes around, so each visit starts on the
    screen after the last one shown. When games are live, every other visit opens on the live scores. */
-var place=null,shown=0,resume=null;try{place=JSON.parse(localStorage.getItem("scoreboardPlace"));if(place&&Date.now()-place.t<432e5)cyc=place.c||0;else place=null}catch(e){place=null}
+var place=null,shown=0,resume=null;try{var ps=null;try{ps=localStorage.getItem("scoreboardPlace")}catch(e){}place=JSON.parse(ps||(window.name.indexOf("sb:")==0?window.name.slice(3):"null"));if(place&&Date.now()-place.t<432e5)cyc=place.c||0;else place=null}catch(e){place=null}
 function find(p){var at=-1,i=p.i||0;slides.forEach(function(s,n){if(s.key==p.k&&(at<0||Math.abs(n-i)<Math.abs(at-i)))at=n});return at}
 function goTo(p){var at=find(p);pos=at>=0?at:Math.min(p.i||0,slides.length)-1}
 function step(){slides=build();if(!slides.length){pos=-1;draw();return 5}
@@ -300,11 +311,12 @@ function step(){slides=build();if(!slides.length){pos=-1;draw();return 5}
  if(pos+1>=slides.length){cyc++;slides=build();pos=-1}
  pos++;var s=slides[pos];
  place=s.hot&&place?{k:place.k,i:place.i,c:place.c,h:1,t:Date.now()}:{k:s.key,i:pos,c:cyc,h:s.hot?1:0,t:Date.now()};
- try{localStorage.setItem("scoreboardPlace",JSON.stringify(place))}catch(e){}
+ window.name="sb:"+JSON.stringify(place);try{localStorage.setItem("scoreboardPlace",JSON.stringify(place))}catch(e){}
  draw();return s.x?s.sec||CONFIG.extraSeconds:s.h?CONFIG.heroSeconds:s.all&&s.g.length>9?20:CONFIG.gridSeconds}
 /* one bad screen can't stop the show */
 var due=0,err="";
-function next(){var n=2;due=Date.now()+2000;try{n=step()}catch(e){err=String(e&&e.message||e).slice(0,60);$("upd").textContent=err+"   v"+VERSION}due=Date.now()+1000*n}
+function next(){var n=2;due=Date.now()+2000;try{n=step()}catch(e){err=String(e&&e.message||e).slice(0,60);$("upd").textContent=err+"   v"+VERSION}due=Date.now()+1000*n;if(held)settle()}
+function settle(){var im=[].slice.call(document.images),t=Date.now();(function w(){if(im.every(function(i){return i.complete})||Date.now()-t>4000)requestAnimationFrame(function(){setTimeout(release,700)});else setTimeout(w,100)})()}
 function tick(){if(due&&Date.now()>=due)next()}
 /* three separate clocks move the show along, in case the TV box pauses one of them */
 setInterval(tick,500);
@@ -312,11 +324,15 @@ $("beat").addEventListener("animationiteration",tick);
 try{var wk=new Worker(URL.createObjectURL(new Blob(["setInterval(function(){postMessage(1)},1000)"])));wk.onmessage=tick}catch(e){}
 /* give the slower feeds a moment to arrive so the saved screen can be found */
 function begin(){var t=Date.now();(function w(){var ok=!place;try{if(!ok){slides=build();ok=find(place)>=0}}catch(e){}if(ok||Date.now()-t>2500)next();else setTimeout(w,150)})()}
-function again(){load().then(function(){var k=(slides[pos]||{}).key;slides=build();var i=-1;slides.forEach(function(s,n){if(s.key==k&&(i<0||Math.abs(n-pos)<Math.abs(i-pos)))i=n});if(i<0)i=slides.length?Math.min(Math.max(pos,0),slides.length-1):-1;pos=i;if(!(k&&slides[i]&&slides[i].x&&slides[i].key==k))draw()},function(){}).then(function(){setTimeout(again,CONFIG.refreshSeconds*1000)})}
+function again(){load().then(function(){snap();var k=(slides[pos]||{}).key;slides=build();var i=-1;slides.forEach(function(s,n){if(s.key==k&&(i<0||Math.abs(n-pos)<Math.abs(i-pos)))i=n});if(i<0)i=slides.length?Math.min(Math.max(pos,0),slides.length-1):-1;pos=i;if(!(k&&slides[i]&&slides[i].x&&slides[i].key==k))draw()},function(){}).then(function(){setTimeout(again,CONFIG.refreshSeconds*1000)})}
 if(q.clock!=null){$("top").style.display=$("foot").style.display="none";$("stage").style.cssText="left:0;right:0;top:0;bottom:0";(function show(){$("stage").innerHTML=clock().h();var n=new Date();setTimeout(show,(3600-n.getMinutes()*60-n.getSeconds())*1000+300)})()}
 else if(q.bracket!=null){bload();$("title").textContent=CONFIG.name;$("count").textContent="College Football Playoff";(function show(){$("clock").textContent=tm(new Date());var b=bracket();$("stage").innerHTML=b?b.h():'<div class="msg">The playoff is over. See you next season.</div>';setTimeout(show,2e4)})();setTimeout(function(){var b=bracket();if(b)$("stage").innerHTML=b.h()},4e3)}
-else{if(!window.MOCK||window.XTEST)startExtras();
-draw();load().then(function(){begin();setTimeout(again,CONFIG.refreshSeconds*1000)});}
+else{var quick=!window.MOCK&&unsnap(),begun=false;function first(){if(!begun){begun=true;begin()}}
+if(!window.MOCK||window.XTEST)startExtras();
+if(quick)first();else draw();
+/* don't let one slow feed hold up the first screen */
+setTimeout(function(){if(lastOK)first()},5000);
+load().then(function(){snap();first();setTimeout(again,CONFIG.refreshSeconds*1000)});}
 setInterval(function(){$("clock").textContent=tm(new Date())},5000);
 if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(function(){});
 </script></body></html>
