@@ -27,6 +27,14 @@ html,body{height:100%;background:#07090d;color:#fff;overflow:hidden;font-family:
 .mid{width:27vw;background:#07090d;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2.4vh;padding:0 1vw}
 .mid .lg{font-size:3.6vh;color:#c3cad6}.mid .ck{font-size:7.4vh;font-weight:700;color:#ffd23f;line-height:1.1}.mid .dd{font-size:4vh}
 .to{display:flex;gap:.6vw;height:1.2vh;margin-top:1.8vh}.to i{width:2.6vw;height:1.2vh;border-radius:1vh;background:rgba(255,255,255,.28)}.to i.on{background:#fff}
+.next,.mc{height:100%;display:flex;align-items:center;justify-content:center;gap:3vw}
+.ct{flex:1;min-width:0;text-align:center;font-size:6vh;font-weight:700;display:flex;flex-direction:column;align-items:center}.ct .lgo{font-size:24vh;margin:0 0 3vh}
+.cm{text-align:center}.cds{display:flex;gap:2.5vw;justify-content:center}.cd b{display:block;font-size:20vh;line-height:1;color:#ffd23f;font-variant-numeric:tabular-nums}.cd span{font-size:4vh;color:#c3cad6}.cw{font-size:5vh;font-weight:700;margin-top:4vh}.ctv{font-size:4vh;color:#c3cad6;margin-top:1vh}
+.tbl{display:grid;grid-auto-flow:column;height:100%;gap:.7vh 1.2vw}.tr{display:flex;align-items:center;background:#141922;border-radius:.8vh;padding:0 1vw;min-height:0;min-width:0}.tr.me{background:#8f1010}.tn{width:1.7em;color:#ffd23f;font-weight:700}.tv{margin-left:.6vw;white-space:pre;color:#d5dbe4;font-variant-numeric:tabular-nums}
+.wx{height:100%;display:flex;flex-direction:column;gap:3vh}.wn{flex:1;display:flex;align-items:center;justify-content:center;gap:4vw;min-height:0}.wn svg{height:36vh;width:36vh}.wn b{font-size:22vh;line-height:1}.wn p{font-size:5vh}.wn p.dim{font-size:3.6vh}.wd{height:34vh;display:grid;grid-template-columns:repeat(5,1fr);gap:1.2vw}.wc{align-items:center;justify-content:center;font-size:4.2vh}.wc svg{height:13vh;width:13vh}.wp{font-size:2.8vh;color:#8cc8ff}
+.mc{gap:4vw;padding:0 3vw}.mc img{display:none;max-width:42vw;max-height:78vh;border-radius:1.5vh}.mt{flex:1;max-width:76vw}.mt .my{color:#ffd23f;font-size:5vh;font-weight:700;white-space:pre-wrap}.mt h1{font-size:14vh;line-height:1.05;margin:1.5vh 0 3.5vh}.mc img[style*=block]+.mt h1{font-size:9.5vh}.mt p{font-size:5.2vh;line-height:1.35}
+.qz{height:100%;display:flex;flex-direction:column;justify-content:center;padding:0 6vw;gap:6vh}.qz h1{font-size:9vh;line-height:1.2}.qz p{font-size:7vh;line-height:1.25;color:#ffd23f;font-weight:700;opacity:0;animation:show .5s 7s forwards}@keyframes show{to{opacity:1}}
+.nw{height:100%;display:flex;flex-direction:column;gap:1.6vh}.nw .card{flex:1;max-height:20vh;flex-direction:row;align-items:center;padding:0 2vw;font-size:4.6vh;line-height:1.2;font-weight:700}.hsr{gap:2vw}.hsr b{min-width:30vw;text-align:right;font-variant-numeric:tabular-nums}
 .msg{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:5vh;color:#c3cad6;padding:0 8vw}
 </style></head><body>
 <div id="top"><span id="title"></span><span id="count"></span><span id="clock"></span></div>
@@ -36,19 +44,63 @@ html,body{height:100%;background:#07090d;color:#fff;overflow:hidden;font-family:
 /* ====== CHANGE THESE IF YOU WANT ====== */
 var CONFIG = {
   name: "RYAN'S ARCADE",
-  favorites: ["NFL:KC", "CFB:NEB", "CBB:NEB"],  // these get the full-screen board
-  leagues: ["NFL", "CFB", "CBB"],               // order shown. Remove any you don't want
+  favorites: ["NFL:KC", "CFB:NEB", "CBB:NEB", "WBB:NEB", "WVB:NEB"],  // these get the full-screen board
+  leagues: ["NFL", "CFB", "CBB", "NBA", "NHL", "MLB", "WBB", "WVB"],               // order shown. Remove any you don't want
   perPage: 9,          // most games on one screen
   gridSeconds: 14,     // how long each screen of games stays up
   heroSeconds: 14,     // how long a favorite's full-screen board stays up
-  refreshSeconds: 30   // how often it checks for new scores
+  refreshSeconds: 30,  // how often it checks for new scores
+  extraSeconds: 13,    // how long each extra screen stays up
+  // Extra screens. Change true to false to turn one off.
+  extras: { countdown: true, rankings: true, standings: true, headlines: true, weather: true, machines: true, trivia: true, highScores: true },
+  weatherAt: [40.93, -100.16],
+  // High scores: add a line for each one, like   ["Deadpool", "RYAN", "512,345,670"],
+  // This screen stays hidden until there is at least one line here.
+  highScores: [
+  ],
+  // Machines: name, maker, year, fun fact, photo file. To show a photo, upload a picture with that exact name next to index.html.
+  machines: [
+    ["Deadpool Premium", "Stern", "2018", "Designed by George Gomez, with comic-book art by Jeremy Packer, better known as Zombie Yeti.", "deadpool.jpg"],
+    ["The Addams Family", "Bally", "1992", "The best-selling solid state pinball machine ever made, with 20,270 sold.", "addams.jpg"],
+    ["Metallica Pro", "Stern", "2013", "Designed by John Borg. Sparky, the guy in the electric chair, takes the abuse.", "metallica.jpg"],
+    ["Guns N' Roses", "Jersey Jack", "2020", "Slash is a pinball collector himself and helped design this one.", "gnr.jpg"],
+    ["Monster Bash", "Williams", "1998", "Only 3,361 were built the first time around. Collect all six monsters to get the band together.", "monsterbash.jpg"],
+    ["Aerosmith Pro", "Stern", "2017", "Designed by John Borg. Lob balls into the toy box to start multiball.", "aerosmith.jpg"],
+    ["F-14 Tomcat", "Williams", "1987", "Steve Ritchie's follow-up to High Speed. Its slogan warned that it fights back. 14,502 were made.", "f14.jpg"],
+    ["Whirlwind", "Williams", "1990", "Spinning discs throw the ball off course while a fan on top blows wind in your face.", "whirlwind.jpg"],
+    ["High Speed", "Williams", "1986", "Based on a real police chase. Designer Steve Ritchie was the one being chased, in a Porsche 928.", "highspeed.jpg"],
+    ["Swords of Fury", "Williams", "1988", "Four flippers, two ramps and a three-ball multiball.", "swords.jpg"],
+    ["Mousin' Around!", "Bally", "1989", "Designed by Ward Pemberton. 2,996 were built, starting in November 1989.", "mousin.jpg"],
+    ["Pin*Bot", "Williams", "1986", "It had two sequels: The Machine: Bride of Pin*Bot and Jack*Bot. 12,001 were made.", "pinbot.jpg"],
+    ["Firepower", "Williams", "1980", "The first electronic pinball with multiball, and the first with lane change. 17,410 were made.", "firepower.jpg"],
+    ["Sorcerer", "Williams", "1985", "Designed by Mark Ritchie, Steve Ritchie's younger brother. 3,700 were made.", "sorcerer.jpg"]
+  ],
+  trivia: [
+    ["What is the best-selling solid state pinball machine of all time?", "The Addams Family, with 20,270 sold"],
+    ["Which game here was the first to have lane change?", "Firepower, in 1980"],
+    ["What happened to Steve Ritchie that inspired High Speed?", "He was chased by the police in his Porsche 928"],
+    ["Which game here blows air in your face?", "Whirlwind, with the fan on top"],
+    ["How many monsters are in Monster Bash?", "Six: Dracula, Frankenstein, the Bride, the Wolf Man, the Mummy and the Creature"],
+    ["Which Guns N' Roses member helped design the band's Jersey Jack game?", "Slash"],
+    ["What was the first Williams pinball that could talk?", "Gorgar. Firepower was the second"],
+    ["What game came right after High Speed for designer Steve Ritchie?", "F-14 Tomcat, in 1987"],
+    ["Whose voice do you hear in Firepower?", "Its designer, Steve Ritchie"],
+    ["What was the 1992 sequel to High Speed called?", "The Getaway: High Speed II"],
+    ["Which actors recorded new lines for The Addams Family pinball?", "Raul Julia and Anjelica Huston"],
+    ["What was the first pinball machine with a shaker motor?", "Earthshaker, in 1989"]
+  ]
 };
 /* ====================================== */
 var B="https://site.api.espn.com/apis/site/v2/sports/";
 var L={
  NFL:{t:"NFL",u:["football/nfl/scoreboard"]},
  CFB:{t:"College Football",u:["football/college-football/scoreboard?groups=80&limit=200","football/college-football/scoreboard?groups=81&limit=200"]},
- CBB:{t:"College Basketball",u:["basketball/mens-college-basketball/scoreboard?groups=50&limit=400"]}
+ CBB:{t:"College Basketball",u:["basketball/mens-college-basketball/scoreboard?groups=50&limit=400"]},
+ NBA:{t:"NBA",u:["basketball/nba/scoreboard"]},
+ NHL:{t:"NHL",u:["hockey/nhl/scoreboard"]},
+ MLB:{t:"Baseball",u:["baseball/mlb/scoreboard"]},
+ WBB:{t:"Women's Basketball",top:1,u:["basketball/womens-college-basketball/scoreboard?groups=50&limit=400"]},
+ WVB:{t:"College Volleyball",top:1,u:["volleyball/womens-college-volleyball/scoreboard?limit=200"]}
 };
 var q={};location.search.slice(1).split("&").forEach(function(p){var a=p.split("=");if(a[0])q[a[0]]=decodeURIComponent(a[1]||"")});
 if(q.leagues)CONFIG.leagues=q.leagues.toUpperCase().split(",");
@@ -71,12 +123,66 @@ function parse(k,e){var c=(e.competitions||[])[0];if(!c||!c.competitors||c.compe
 function get(u){var x=new AbortController(),t=setTimeout(function(){x.abort()},15000);
  return fetch(B+u,{cache:"no-store",signal:x.signal}).then(function(r){clearTimeout(t);if(!r.ok)throw 0;return r.json()})}
 function load(){if(window.MOCK){CONFIG.leagues.forEach(function(k){data[k]=(MOCK[k]||[]).map(function(e){return parse(k,e)}).filter(Boolean)});lastOK=Date.now();return Promise.resolve()}
- failed=false;return Promise.all(CONFIG.leagues.map(function(k){return Promise.all(L[k].u.map(function(u){return get(u).catch(function(){failed=true;return null})})).then(function(rs){
+ failed=false;return Promise.all(CONFIG.leagues.map(function(k){if(Date.now()<(L[k].wait||0))return;return Promise.all(L[k].u.map(function(u){return get(u).catch(function(){failed=true;return null})})).then(function(rs){
   if(rs.every(function(r){return !r}))return;               // keep the old scores if the feed is down
   var seen={},g=[];
   if(rs.some(function(r){return !r}))(data[k]||[]).forEach(function(o){seen[o.id]=g.length;g.push(o)});
   rs.forEach(function(r){r&&(r.events||[]).forEach(function(e){var p=parse(k,e);if(!p)return;if(seen[p.id]!=null)g[seen[p.id]]=p;else{seen[p.id]=g.length;g.push(p)}})});
-  data[k]=g;lastOK=Date.now()})}))}
+  if(L[k].top)g=g.filter(function(x){return x.a.rank||x.h.rank||fav(x)});
+  data[k]=g;lastOK=Date.now();
+  var now=Date.now(),busy=g.some(function(x){return x.state=="in"||(x.state=="pre"&&!x.off&&x.date-now<6e5&&now-x.date<108e5)});L[k].wait=busy||rs.some(function(r){return !r})?0:now+3e5})}))}
+/* ---- slower feeds for the extra screens ---- */
+var X={},old={};
+function slow(path,mins,fn,full){function go(){var u=full||path,x=new AbortController(),t=setTimeout(function(){x.abort()},25000);
+  fetch(full?u:B+u,{signal:x.signal}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){clearTimeout(t);fn(j);setTimeout(go,mins*6e4)}).catch(function(){clearTimeout(t);setTimeout(go,3e5)})}go()}
+function ymd(d){return d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2)}
+function yest(){var d=new Date();d.setDate(d.getDate()-1);return d}
+var P={NFL:"football/nfl",CFB:"football/college-football",CBB:"basketball/mens-college-basketball",WBB:"basketball/womens-college-basketball",WVB:"volleyball/womens-college-volleyball"},
+ TEAM={"NFL:KC":["12","Chiefs","Football"],"CFB:NEB":["158","Huskers","Football"],"CBB:NEB":["158","Huskers","Basketball"],"WBB:NEB":["158","Huskers","Women's Basketball"],"WVB:NEB":["158","Huskers","Volleyball"]};
+function entries(o,want){var out=null;(function w(n){if(!n||out)return;if(n.standings&&n.standings.entries&&(!want||n.name==want)){out=n.standings.entries;return}(n.children||[]).forEach(w)})(o);return out}
+function stat(e,ty,nm){var f=(e.stats||[]).filter(function(x){return x.type==ty||x.name==nm})[0];return f?f.displayValue||f.summary||"":""}
+function pct(r){var m=String(r).split("-").map(Number);return m.length>1&&m[0]+m[1]>0?(m[0]+(m[2]||0)/2)/(m[0]+m[1]+(m[2]||0)):-1}
+function tl(t){return t.logo||((t.logos||[])[0]||{}).href||""}
+function stand(j,want){return(entries(j,want)||[]).map(function(e){return{logo:tl(e.team),nm:e.team.shortDisplayName||e.team.displayName,all:stat(e,"total","overall"),cf:stat(e,"vsconf","vs. Conf."),fav:e.team.abbreviation=="NEB"||e.team.abbreviation=="KC"}}).sort(function(a,b){return want?pct(b.all)-pct(a.all):pct(b.cf)-pct(a.cf)||pct(b.all)-pct(a.all)})}
+function ranks(k){return function(j){var a=(j.rankings||[]).filter(function(r){return(r.ranks||[]).length>20}),r=a.filter(function(r){return r.type=="cfp"})[0]||a.filter(function(r){return r.type=="ap"})[0]||a[0];if(!r)return;
+ X["rank"+k]={t:r.shortName||r.name,r:r.ranks.slice(0,25).map(function(q){return{n:q.current,logo:tl(q.team),nm:q.team.location||q.team.nickname,rec:q.recordSummary||"",fav:q.team.abbreviation=="NEB"}})}}}
+function startExtras(){var E=CONFIG.extras,S="https://site.api.espn.com/apis/v2/sports/";
+ CONFIG.leagues.forEach(function(k){if(k=="NFL"||k=="CFB")return;(function go(){get(L[k].u[0]+(L[k].u[0].indexOf("?")>0?"&":"?")+"dates="+ymd(yest())).then(function(j){var y=yest().toDateString();old[k]=(j.events||[]).map(function(e){return parse(k,e)}).filter(function(g){return g&&g.state=="post"&&!g.off&&g.date.toDateString()==y&&(k!="CBB"&&!L[k].top||g.a.rank||g.h.rank||fav(g))});setTimeout(go,36e5)}).catch(function(){setTimeout(go,6e5)})})()});
+ if(E.countdown)CONFIG.favorites.forEach(function(f){var k=f.split(":")[0];if(TEAM[f]&&P[k])slow(P[k]+"/teams/"+TEAM[f][0],60,function(j){var e=((j.team||{}).nextEvent||[])[0];X["next"+f]=e||null})});
+ if(E.rankings)["CFB","CBB"].forEach(function(k){slow(P[k]+"/rankings",360,ranks(k))});
+ if(E.standings){slow("",120,function(j){X.west=stand(j,"AFC West")},S+"football/nfl/standings?level=3");slow("",120,function(j){X.b1gf=stand(j)},S+"football/college-football/standings?group=5");slow("",120,function(j){X.b1gb=stand(j)},S+"basketball/mens-college-basketball/standings?group=7")}
+ if(E.headlines)["NFL","CFB","CBB"].forEach(function(k){slow(P[k]+"/news?limit=12",30,function(j){X["news"+k]=(j.articles||[]).filter(function(a){return a.headline&&a.type!="Media"}).slice(0,5).map(function(a){return a.headline})})});
+ if(E.weather)slow("",20,function(j){X.wx=j},"https://api.open-meteo.com/v1/forecast?latitude="+CONFIG.weatherAt[0]+"&longitude="+CONFIG.weatherAt[1]+"&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=5")}
+/* ---- drawing the extra screens ---- */
+var cyc=0;
+function until(d){var m=Math.max(0,Math.floor((d-Date.now())/6e4)),dd=Math.floor(m/1440),h=Math.floor(m%1440/60),n=m%60;function c(v,l){return'<div class="cd"><b>'+v+"</b><span>"+l+(v==1?"":"s")+"</span></div>"}return dd?c(dd,"day")+c(h,"hour"):c(h,"hour")+c(n,"minute")}
+function countdown(f){var e=X["next"+f],T=TEAM[f],c=e&&(e.competitions||[])[0],d=e&&new Date(e.date);if(!c||d<Date.now()||today(d))return null;
+ return{t:T[1]+" "+T[2]+" - Next game",h:function(){var s=c.competitors.slice().sort(function(a,b){return a.homeAway=="away"?-1:1});function tm2(x){var t=x.team,r=(x.curatedRank||{}).current;return'<div class="ct">'+logo({logo:tl(t)})+"<div>"+(r>0&&r<26?'<span class="rk">'+r+"</span>":"")+esc(t.shortDisplayName||t.displayName)+"</div></div>"}
+  var b=(c.broadcasts||[])[0]||{},tv=(b.media||{}).shortName||(b.names||[])[0]||"";
+  return'<div class="next">'+tm2(s[0])+'<div class="cm"><div class="cds">'+until(d)+'</div><div class="cw">'+day(d)+(c.timeValid===false?"":" at "+tm(d))+"</div>"+(tv?'<div class="ctv">'+esc(tv)+"</div>":"")+"</div>"+tm2(s[1])+"</div>"}}}
+function table(t,rows,cols,f){return{t:t,h:function(){var n=Math.ceil(rows.length/cols);return'<div class="tbl" style="font-size:'+f+"vh;grid-template-rows:repeat("+n+",minmax(0,1fr));grid-template-columns:repeat("+cols+',minmax(0,1fr))">'+rows.map(function(r,i){return'<div class="tr'+(r.fav?" me":"")+'"><span class="tn">'+(r.n||i+1)+"</span>"+logo(r)+'<span class="nm">'+esc(r.nm)+'</span><span class="tv">'+esc(r.rec!=null?r.rec:r.cf?r.all+"  ("+r.cf+")":r.all)+"</span></div>"}).join("")+"</div>"}}}
+function wxt(c){return c==0?["Clear","sun"]:c<3?["Partly cloudy","part"]:c==3?["Cloudy","cloud"]:c<50?["Fog","cloud"]:c<58?["Drizzle","rain"]:c==66||c==67||c==56||c==57?["Freezing rain","rain"]:c<70?["Rain","rain"]:c<80?["Snow","snow"]:c<83?["Showers","rain"]:c<87?["Snow showers","snow"]:["Storms","storm"]}
+function icon(k){var c='<path d="M26 74a17 17 0 0 1 2-34 24 24 0 0 1 46-3 19 19 0 0 1 2 37z" fill="#aeb7c4"/>',u='<circle cx="50" cy="50" r="24" fill="#ffd23f"/>'+[0,45,90,135,180,225,270,315].map(function(a){return'<rect x="47" y="8" width="6" height="12" rx="3" fill="#ffd23f" transform="rotate('+a+' 50 50)"/>'}).join("");
+ var d=[32,50,68];return'<svg viewBox="0 0 100 100">'+(k=="sun"?u:k=="part"?'<g transform="translate(-6 -10) scale(.8)">'+u+'</g><g transform="translate(12 14) scale(.86)">'+c+"</g>":k=="cloud"?c:'<g transform="translate(0 -12)">'+c+"</g>"+(k=="storm"?'<path d="M52 58 38 80h11l-5 17 20-25H52l7-14z" fill="#ffd23f"/>':d.map(function(x){return k=="snow"?'<circle cx="'+x+'" cy="'+(x==50?90:80)+'" r="5" fill="#fff"/>':'<rect x="'+(x-2)+'" y="'+(x==50?76:70)+'" width="5" height="18" rx="2.5" fill="#5bb0ff" transform="rotate(14 '+x+' 80)"/>'}).join("")))+"</svg>"}
+function weather(){var j=X.wx;if(!j||!j.current||!j.daily)return null;return{t:"Weather",h:function(){var c=j.current,d=j.daily,w=wxt(c.weather_code);return'<div class="wx"><div class="wn">'+icon(w[1])+"<div><b>"+Math.round(c.temperature_2m)+'&deg;</b><p>'+w[0]+'</p><p class="dim">Feels like '+Math.round(c.apparent_temperature)+"&deg;, wind "+Math.round(c.wind_speed_10m)+' mph</p></div></div><div class="wd">'+d.time.map(function(t,i){var q=t.split("-"),x=new Date(+q[0],q[1]-1,+q[2]);return'<div class="card wc"><p>'+(i?["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][x.getDay()]:"Today")+"</p>"+icon(wxt(d.weather_code[i])[1])+"<p><b>"+Math.round(d.temperature_2m_max[i])+'&deg;</b> <span class="dim">'+Math.round(d.temperature_2m_min[i])+'&deg;</span></p><p class="wp">'+(d.precipitation_probability_max[i]>9?d.precipitation_probability_max[i]+"% chance":"&nbsp;")+"</p></div>"}).join("")+"</div></div>"}}}
+function machine(m){return{t:"In the arcade",h:function(){return'<div class="mc"><img alt="" src="'+esc(m[4]||"")+'" onload="this.style.display=\'block\'" onerror="this.remove()"><div class="mt"><p class="my">'+esc(m[1])+"  "+esc(m[2])+"</p><h1>"+esc(m[0])+"</h1><p>"+esc(m[3])+"</p></div></div>"}}}
+function quiz(q){return{t:"Pinball trivia",h:function(){return'<div class="qz"><h1>'+esc(q[0])+"</h1><p>"+esc(q[1])+"</p></div>"}}}
+function extras(){var E=CONFIG.extras,o=[],M=CONFIG.machines,Q=CONFIG.trivia;function add(k,x){if(x){x.x=1;x.key="x"+k;o.push(x)}}
+ var cd=E.countdown?CONFIG.favorites.map(countdown):[],mi=0;function mach(){if(E.machines&&M.length&&mi<M.length){var i=(cyc*3+mi++)%M.length;add("m"+i,machine(M[i]))}}function triv(n){if(E.trivia&&Q.length){var i=(cyc*2+n)%Q.length;add("q"+i,quiz(Q[i]))}}
+ add("c0",cd[0]);mach();if(E.weather)add("wx",weather());add("c1",cd[1]);
+ if(X.newsNFL&&X.newsNFL.length)add("n1",news("NFL headlines",X.newsNFL));triv(0);
+ if(X.rankCFB)add("r1",table("College Football - "+X.rankCFB.t,X.rankCFB.r,3,3.3));if((X.west||[]).length)add("s1",table("AFC West",X.west,1,6));mach();add("c2",cd[2]);
+ if((X.b1gf||[]).length>5)add("s2",table("Big Ten Football - overall (conference)",X.b1gf,2,3.5));if(E.highScores&&CONFIG.highScores.length)add("hs",scores());
+ if(X.newsCFB&&X.newsCFB.length)add("n2",news("College football headlines",X.newsCFB));triv(1);
+ if(X.rankCBB)add("r2",table("College Basketball - "+X.rankCBB.t,X.rankCBB.r,3,3.3));add("c3",cd[3]);mach();
+ if((X.b1gb||[]).length>5)add("s3",table("Big Ten Basketball - overall (conference)",X.b1gb,2,3.5));if(X.newsCBB&&X.newsCBB.length)add("n3",news("College basketball headlines",X.newsCBB));add("c4",cd[4]);return o}
+function news(t,a){return{t:t,h:function(){return'<div class="nw">'+a.map(function(h){return'<div class="card"><span>'+esc(h)+"</span></div>"}).join("")+"</div>"}}}
+function scores(){var a=CONFIG.highScores.slice(0,10);return{t:"Arcade high scores",h:function(){return'<div class="nw">'+a.map(function(h){return'<div class="card hsr"><span class="nm">'+esc(h[0])+'</span><span class="live">'+esc(h[1])+'</span><b>'+esc(h[2])+"</b></div>"}).join("")+"</div>"}}}
+function mix(a,x,live){if(live>=15)return a;if(live>=6)x=x.length?[0,1,2].map(function(i){return x[(cyc*3+i)%x.length]}).filter(function(e,i,z){return z.indexOf(e)==i}):x;
+ /* spread the extras evenly; while games are on, bring the live scores back every 4 screens */
+ var hot=live?a.filter(function(e){return e.hot}):[],rest=a.filter(function(e){return hot.indexOf(e)<0}),o=[],n=rest.length,m=x.length,i=0,j=0;
+ while(i<n||j<m){if(hot.length&&(i+j)%4==0)o=o.concat(hot);if(j>=m||(i<n&&i*m<=j*n))o.push(rest[i++]);else o.push(x[j++])}
+ return o.length?o:hot}
 function fav(g){return CONFIG.favorites.indexOf(g.k+":"+g.a.ab)>-1||CONFIG.favorites.indexOf(g.k+":"+g.h.ab)>-1}
 function today(d){return d.toDateString()==new Date().toDateString()}
 function tm(d){var h=d.getHours();return(h%12||12)+":"+("0"+d.getMinutes()).slice(-2)+(h<12?" AM":" PM")}
@@ -84,13 +190,15 @@ function day(d){return today(d)?"Today":["Sun","Mon","Tue","Wed","Thu","Fri","Sa
 function when(g){return g.off?g.detail:g.state=="pre"?day(g.date)+" "+tm(g.date):g.detail}
 function build(){var s=[],live=0,all=[];
  CONFIG.leagues.forEach(function(k){(data[k]||[]).forEach(function(g){all.push(g);if(g.state=="in")live++})});
- all.filter(fav).filter(function(g){return g.state=="in"||today(g.date)}).sort(function(a,b){return(b.state=="in")-(a.state=="in")}).forEach(function(g){s.push({h:g.k+g.id,key:"h"+g.k+g.id})});
- function pages(k,f,label){var g=(data[k]||[]).filter(f).sort(function(a,b){return fav(b)-fav(a)||Math.min(b.a.rank||99,b.h.rank||99)*-1+Math.min(a.a.rank||99,a.h.rank||99)||a.date-b.date});
-  var n=Math.ceil(g.length/CONFIG.perPage);for(var i=0;i<n;i++){var from=Math.floor(i*g.length/n),to=Math.floor((i+1)*g.length/n);s.push({key:k+label+i,t:L[k].t+" - "+label,g:g.slice(from,to),p:n>1?"Screen "+(i+1)+" of "+n:""})}}
+ all.filter(fav).filter(function(g){return g.state=="in"||today(g.date)}).sort(function(a,b){return(b.state=="in")-(a.state=="in")}).forEach(function(g){s.push({h:g.k+g.id,key:"h"+g.k+g.id,hot:g.state=="in"})});
+ function pages(k,f,label,src,cap){var g=(src||data[k]||[]).filter(f).sort(function(a,b){return fav(b)-fav(a)||Math.min(b.a.rank||99,b.h.rank||99)*-1+Math.min(a.a.rank||99,a.h.rank||99)||a.date-b.date});if(cap)g=g.slice(0,cap*CONFIG.perPage);
+  var n=Math.ceil(g.length/CONFIG.perPage);for(var i=0;i<n;i++){var from=Math.floor(i*g.length/n),to=Math.floor((i+1)*g.length/n);s.push({key:k+label+i,t:L[k].t+" - "+label,g:g.slice(from,to),hot:label=="Live now",p:n>1?"Screen "+(i+1)+" of "+n:""})}}
  CONFIG.leagues.forEach(function(k){pages(k,function(g){return g.state=="in"},"Live now")});
- if(!live){CONFIG.leagues.forEach(function(k){pages(k,function(g){return g.state=="pre"&&today(g.date)&&!g.off},"Coming up today")});
-  CONFIG.leagues.forEach(function(k){pages(k,function(g){return g.state=="post"&&today(g.date)&&!g.off},"Final")});
-  if(!s.length)CONFIG.leagues.forEach(function(k){pages(k,function(g){return g.state=="pre"&&!g.off},"Next games")})}
+ if(live<6){CONFIG.leagues.forEach(function(k){pages(k,function(g){return g.state=="pre"&&today(g.date)&&!g.off},"Coming up today",0,2)});
+  CONFIG.leagues.forEach(function(k){pages(k,function(g){return g.state=="post"&&today(g.date)&&!g.off},"Final",0,2)});
+  var y=yest().toDateString();CONFIG.leagues.forEach(function(k){if(old[k])pages(k,function(){return true},"Last night's finals",old[k],1);else if(k=="NFL"||k=="CFB")pages(k,function(g){return g.state=="post"&&!today(g.date)&&!g.off},"Latest finals",0,2)});
+  if(!s.length||!live)["NFL","CFB"].forEach(function(k){pages(k,function(g){return g.state=="pre"&&!today(g.date)&&!g.off},"Next games",0,2)})}
+ s=mix(s,extras(),live);
  s.live=live;s.all=all;return s}
 var bad={};
 function small(u){var m=u.match(/^https:\/\/a\.espncdn\.com(\/i\/teamlogos\/[^?]+)$/);return m?"https://a.espncdn.com/combiner/i?img="+m[1]+"&h=300&w=300":u}
@@ -104,15 +212,17 @@ function hs(t,g){var ink=lum(t.bg)>.35?"#0b0d12":"#fff";return'<div class="side'
 function hero(g){var b=g.a.ball?"&#9664; ":"",e=g.h.ball?" &#9654;":"";return'<div class="hero">'+hs(g.a,g)+'<div class="mid"><div class="lg">'+L[g.k].t+(g.tv?"<br>"+esc(g.tv):"")+'</div><div class="ck">'+(g.state=="pre"&&!g.off?day(g.date)+"<br>"+tm(g.date).replace(" ","&nbsp;"):esc(when(g)))+"</div>"+(g.state=="in"&&(g.dd||g.a.ball||g.h.ball)?'<div class="dd'+(g.rz?" red":"")+'">'+b+esc(g.dd)+(g.at?"<br>at "+esc(g.at):"")+e+"</div>":"")+"</div>"+hs(g.h,g)+"</div>"}
 function draw(){var s=slides[pos],st=$("stage");$("title").textContent=CONFIG.name;$("count").textContent=slides.live?slides.live+(slides.live==1?" game":" games")+" live":"";
  $("clock").textContent=tm(new Date());$("page").textContent="";
- $("upd").textContent=lastOK?(failed||Date.now()-lastOK>120000?"Trying to reconnect. ":"")+"Scores updated "+tm(new Date(lastOK)):"";
+ $("upd").textContent=lastOK?(failed||Date.now()-lastOK>480000?"Trying to reconnect. ":"")+"Scores updated "+tm(new Date(lastOK)):"";
+ $("count").className=s&&s.x?"xt":"";if(s&&s.x){$("count").textContent=s.t;st.innerHTML=s.h();fit(st);return}
  if(!s){st.innerHTML='<div class="msg">'+(lastOK?"No games right now. Scores will show up here when they start.":failed?"Can't reach the scores. Check the internet connection. Trying again.":"Loading scores...")+"</div>";return}
- if(s.h){var g=slides.all.filter(function(x){return x.k+x.id==s.h})[0];st.innerHTML=hero(g);return}
+ if(s.h&&!s.x){var g=slides.all.filter(function(x){return x.k+x.id==s.h})[0];st.innerHTML=hero(g);return}
  $("count").textContent=s.t+(slides.live?"  ("+slides.live+" live)":"");$("page").textContent=s.p;
  var n=s.g.length,c=n==1?1:n<=4?2:3,r=Math.ceil(n/c),f=c==3?(r==3?4.7:5):r==1?7:6;
- st.innerHTML='<div class="grid" style="grid-template-columns:repeat('+c+',minmax(0,1fr));grid-template-rows:repeat('+r+',minmax(0,1fr))">'+s.g.map(function(g){return card(g,f)}).join("")+"</div>";
- [].forEach.call(st.querySelectorAll(".nm"),function(e){for(var z=95;z>=65&&e.scrollWidth>e.clientWidth;z-=5)e.style.fontSize=z+"%"})}
-function next(){slides=build();pos=slides.length?(pos+1)%slides.length:-1;draw();var s=slides[pos];setTimeout(next,1000*(s&&!s.h?CONFIG.gridSeconds:s?CONFIG.heroSeconds:5))}
-function again(){load().then(function(){var k=(slides[pos]||{}).key;slides=build();var i=-1;slides.forEach(function(s,n){if(s.key==k)i=n});if(i<0)i=slides.length?Math.min(Math.max(pos,0),slides.length-1):-1;pos=i;draw()},function(){}).then(function(){setTimeout(again,CONFIG.refreshSeconds*1000)})}
+ st.innerHTML='<div class="grid" style="grid-template-columns:repeat('+c+',minmax(0,1fr));grid-template-rows:repeat('+r+',minmax(0,1fr))">'+s.g.map(function(g){return card(g,f)}).join("")+"</div>";fit(st)}
+function fit(st){[].forEach.call(st.querySelectorAll(".nm"),function(e){for(var z=95;z>=65&&e.scrollWidth>e.clientWidth;z-=5)e.style.fontSize=z+"%"})}
+function next(){slides=build();if(pos+1>=slides.length&&pos>=0){cyc++;slides=build();pos=-1}pos=slides.length?pos+1:-1;draw();var s=slides[pos];setTimeout(next,1000*(!s?5:s.x?CONFIG.extraSeconds:s.h?CONFIG.heroSeconds:CONFIG.gridSeconds))}
+function again(){load().then(function(){var k=(slides[pos]||{}).key;slides=build();var i=-1;slides.forEach(function(s,n){if(s.key==k&&(i<0||Math.abs(n-pos)<Math.abs(i-pos)))i=n});if(i<0)i=slides.length?Math.min(Math.max(pos,0),slides.length-1):-1;pos=i;if(!(k&&slides[i]&&slides[i].x&&slides[i].key==k))draw()},function(){}).then(function(){setTimeout(again,CONFIG.refreshSeconds*1000)})}
+if(!window.MOCK||window.XTEST)startExtras();
 draw();load().then(function(){next();setTimeout(again,CONFIG.refreshSeconds*1000)});
 setInterval(function(){$("clock").textContent=tm(new Date())},5000);
 if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(function(){});
