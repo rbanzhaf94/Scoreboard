@@ -76,7 +76,7 @@ html,body{height:100%;background:#07090d;color:#fff;overflow:hidden;font-family:
 <iframe id="hold" style="display:none"></iframe>
 <script>
 /* ====== CHANGE THESE IF YOU WANT ====== */
-var VERSION = "20";
+var VERSION = "21";
 var CONFIG = {
   name: "RYAN'S ARCADE",
   favorites: ["NFL:KC", "CFB:NEB", "CBB:NEB", "WBB:NEB", "WVB:NEB"],  // these get the full-screen board
@@ -262,10 +262,10 @@ function extras(){var E=CONFIG.extras,o=[],M=CONFIG.machines,Q=CONFIG.trivia;fun
  var cd=E.countdown?CONFIG.favorites.map(countdown):[],mi=0;function mach(){if(E.machines&&M.length&&mi<M.length){var i=(cyc*3+mi++)%M.length;add("m"+i,machine(M[i]))}}function triv(n){if(E.trivia&&Q.length){var i=(cyc*2+n)%Q.length;add("q"+i,quiz(Q[i]))}}
  if(E.clock)add("k1",clock());if(E.bracket)add("bk",bracket());add("c0",cd[0]);mach();if(E.weather)add("wx",weather());add("c1",cd[1]);if(E.gifs&&gifs.length)add("g1",gif(gifs[cyc*2%gifs.length]));
  if(X.newsNFL&&X.newsNFL.length)add("n1",news("NFL headlines",X.newsNFL));triv(0);
- if(X.rankCFB)add("r1",table("College Football - "+X.rankCFB.t,X.rankCFB.r,3,3.3));if((X.west||[]).length)add("s1",table("AFC West",X.west,1,6));if(E.clock)add("k2",clock());mach();add("c2",cd[2]);
+ if(X.rankCFB)add("r1",table("College Football - "+X.rankCFB.t,X.rankCFB.r,3,3.3));if((X.west||[]).length)add("s1",table("AFC West",X.west,1,6));if(E.weather)add("wx2",weather());if(E.clock)add("k2",clock());mach();add("c2",cd[2]);
  if((X.b1gf||[]).length>5)add("s2",table("Big Ten Football - overall (conference)",X.b1gf,2,3.5));if(E.highScores&&CONFIG.highScores.length)add("hs",scores());
  if(X.newsCFB&&X.newsCFB.length)add("n2",news("College football headlines",X.newsCFB));triv(1);
- if(X.rankCBB)add("r2",table("College Basketball - "+X.rankCBB.t,X.rankCBB.r,3,3.3));add("c3",cd[3]);if(E.gifs&&gifs.length>1)add("g2",gif(gifs[(cyc*2+1)%gifs.length]));mach();
+ if(E.weather)add("wx3",weather());if(X.rankCBB)add("r2",table("College Basketball - "+X.rankCBB.t,X.rankCBB.r,3,3.3));add("c3",cd[3]);if(E.gifs&&gifs.length>1)add("g2",gif(gifs[(cyc*2+1)%gifs.length]));mach();
  if((X.b1gb||[]).length>5)add("s3",table("Big Ten Basketball - overall (conference)",X.b1gb,2,3.5));if(X.newsCBB&&X.newsCBB.length)add("n3",news("College basketball headlines",X.newsCBB));add("c4",cd[4]);return o}
 function news(t,a){return{t:t,h:function(){return'<div class="nw">'+a.map(function(h){return'<div class="card"><span>'+esc(h)+"</span></div>"}).join("")+"</div>"}}}
 function scores(){var a=CONFIG.highScores.slice(0,10);return{t:"Arcade high scores",h:function(){return'<div class="nw">'+a.map(function(h){return'<div class="card hsr"><span class="nm">'+esc(h[0])+'</span><span class="live">'+esc(h[1])+'</span><b>'+esc(h[2])+"</b></div>"}).join("")+"</div>"}}}
